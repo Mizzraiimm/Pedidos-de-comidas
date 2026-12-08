@@ -6,6 +6,14 @@
 <title>Haz tu pedido</title>
 <meta name="claude:search" content="Formulario para pedir comida a domicilio o para recoger. El cliente elige el día, arma su comida del día escogiendo sopa y plato principal, deja sus datos y envía el pedido, que llega a la libreta del negocio. Página blanca y negra estilo menú impreso, con título manuscrito.">
 <meta name="theme-color" content="#ffffff">
+<meta property="og:title" content="Haz tu pedido">
+<meta property="og:description" content="Elige tu sopa, tu plato fuerte y tu agua del día.">
+<meta property="og:image" content="https://mizzraiimm.github.io/Pedidos-de-comidas/portada.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:url" content="https://mizzraiimm.github.io/Pedidos-de-comidas/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Allura&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -114,7 +122,7 @@ function menuCompleto_() {
     listas: [
       { id: 'sopa', nombre: 'Sopa', opciones: [o('sopa-fria', 'Sopa fría', 1), o('caldito-hongos', 'Caldito de hongos', 1), o('arroz', 'Arroz', 1),
         o('consome', 'Consomé'), o('crema-espinaca', 'Crema de espinaca'), o('sopa-pasta', 'Sopa de pasta')] },
-      { id: 'plato', nombre: 'Guiso', opciones: [o('bistec-pasilla', 'Bistec de res en chilito pasilla', 1), o('costilla-arbol', 'Costilla de cerdo en salsa de árbol', 1),
+      { id: 'plato', nombre: 'Plato fuerte', opciones: [o('bistec-pasilla', 'Bistec de res en chilito pasilla', 1), o('costilla-arbol', 'Costilla de cerdo en salsa de árbol', 1),
         o('pechuga-asada', 'Pechuga asada', 1), o('pechuga-emp', 'Pechuga empanizada', 1), o('milanesa-suprema', 'Milanesa de res suprema con puré de papa', 1),
         o('milanesa-papas', 'Milanesa de res con papas a la francesa'), o('mole-olla', 'Mole de olla'), o('enmoladas', 'Enmoladas (4, con crema, queso y cebolla)'),
         o('tinga', 'Tinga de pollo (porción para 2 tostadas)'), o('alambre-cerdo', 'Alambre de cerdo'), o('alambre-pollo', 'Alambre de pollo'),
@@ -122,9 +130,9 @@ function menuCompleto_() {
     ],
     menu: [
       { id: 'comida', cat: 'Comida del día', nombre: 'Comida completa', precio: 95, activo: true, grupos: [{ ref: 'sopa' }, { ref: 'plato' }] },
-      { id: 'solo-sopa', cat: 'Por separado', nombre: 'Solo sopa', precio: 35, activo: true,
+      { id: 'solo-sopa', cat: 'Sopas', nombre: 'Solo sopa', precio: 35, activo: true,
         grupos: [{ ref: 'sopa' }, { id: 'porcion-sopa', nombre: 'Porción', opciones: [o('sencilla', 'Sencilla', 1), o('doble', 'Doble', 1, 30)] }] },
-      { id: 'solo-guiso', cat: 'Por separado', nombre: 'Solo guiso', precio: 75, activo: true,
+      { id: 'solo-guiso', cat: 'Plato fuerte', nombre: 'Solo guiso', precio: 75, activo: true,
         grupos: [{ ref: 'plato' }, { id: 'porcion-guiso', nombre: 'Porción', opciones: [o('sencilla', 'Sencilla', 1), o('doble', 'Doble', 1, 65)] }] },
       { id: 'agua', cat: 'Bebidas', nombre: 'Agua del día', precio: 25, activo: true, grupos: [] }
     ]
