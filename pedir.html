@@ -44,7 +44,7 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 </div></header>
 
 <style>
-main{padding-bottom:calc(130px + env(safe-area-inset-bottom))}
+main.wrap{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 .sec{margin-top:30px}.sec>h2{margin:0 0 12px}
 .demo{background:var(--soft);border-radius:10px;padding:10px 14px;font-size:15px;margin-top:16px}
 .seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
@@ -79,7 +79,7 @@ details.aviso{font-size:15px;color:var(--mute);margin-bottom:8px}details.aviso s
 .err{color:var(--err);font-weight:700;margin:12px 0}
 .trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 0 calc(10px + env(safe-area-inset-bottom));z-index:5}
-.bar .wrap{display:flex;align-items:center;gap:14px}.bar .tt{flex:1}.bar .tt b{display:block;font-size:22px;line-height:1.1}.bar .tt small{color:var(--mute);font-size:14px}
+.bar .wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.berr{flex:1 1 100%;margin:0;color:var(--err);font-weight:700;font-size:15px}.bar .tt{flex:1}.bar .tt b{display:block;font-size:22px;line-height:1.1}.bar .tt small{color:var(--mute);font-size:14px}
 .state{text-align:center;padding:40px 0}
 .done h2{font:400 64px/1 Allura,cursive;margin:20px 0 8px}
 .done .tk{border:1.5px solid var(--ink);border-radius:12px;padding:16px;margin:18px 0;text-align:left}
@@ -87,7 +87,7 @@ details.aviso{font-size:15px;color:var(--mute);margin-bottom:8px}details.aviso s
 .pago{background:var(--soft);border-radius:10px;padding:12px 14px;white-space:pre-line;text-align:left}
 </style>
 <main class="wrap" id="app"><p class="state">Cargando el menú…</p></main>
-<div class="bar" id="bar" hidden><div class="wrap"><div class="tt"><b class="num" id="barT">$0</b><small id="barN">Aún sin platillos</small></div><button class="btn" id="send" type="button">Enviar pedido</button></div></div>
+<div class="bar" id="bar" hidden><div class="wrap"><p class="berr" id="berr" role="alert" hidden></p><div class="tt"><b class="num" id="barT">$0</b><small id="barN">Aún sin platillos</small></div><button class="btn" id="send" type="button">Enviar pedido</button></div></div>
 
 <script>
 {
@@ -257,18 +257,20 @@ document.addEventListener('input', e => {
   if (m[e.target.id]) F[m[e.target.id]] = e.target.value;
   if (e.target.id === 'iAcepto') F.acepto = e.target.checked;
 });
-document.addEventListener('change', e => { if (e.target.id === 'iAcepto') F.acepto = e.target.checked; });
+document.addEventListener('change', e => { if (e.target.id === 'iAcepto') F.acepto = e.target.checked; if ($('berr')) $('berr').hidden = true; });
 
 $('send').addEventListener('click', async () => {
   if (sending || !C) return;
-  const err = $('err'), show = m => { err.textContent = m; err.hidden = false; err.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+  const err = $('err'), berr = $('berr'), show = (m, el) => { err.textContent = m; err.hidden = false; berr.textContent = m; berr.hidden = false; const t = el ? $(el) : null; if (t) { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); try { t.focus({ preventScroll: true }); } catch (x) {} } };
+  // si eligió sopa y plato pero no tocó "Agregar al pedido", lo agregamos por ella
+  C.menu.forEach(p => { const s = pick[p.id] || {}, gs = p.grupos || []; if (p.activo && gs.length && gs.every(g => s[g.id] && g.opciones.some(o => o.id === s[g.id] && o.activo))) { addLine(p, gs.map(g => s[g.id])); pick[p.id] = {}; qty[p.id] = 1; document.querySelectorAll('.opt.on').forEach(x => { if (x.dataset.p === p.id) { x.classList.remove('on'); x.setAttribute('aria-checked', false); } }); } });
   const tel = F.telefono.replace(/\D/g, '').slice(-10);
-  if (!cart.length) return show('Agrega al menos un platillo a tu pedido.');
-  if (!F.nombre.trim()) return show('Escribe tu nombre.');
-  if (tel.length !== 10) return show('Escribe tu WhatsApp a 10 dígitos.');
-  if (F.entrega === 'domicilio' && !F.direccion.trim()) return show('Escribe la dirección de entrega.');
-  if (!F.acepto) return show('Marca la casilla de aviso de privacidad para continuar.');
-  err.hidden = true; sending = true; const btn = $('send'); btn.disabled = true; btn.textContent = 'Enviando…';
+  if (!cart.length) return show('Elige tu sopa y tu plato, y toca “Agregar al pedido”.', 'cart');
+  if (!F.nombre.trim()) return show('Escribe tu nombre.', 'iNombre');
+  if (tel.length !== 10) return show('Escribe tu WhatsApp a 10 dígitos.', 'iTel');
+  if (F.entrega === 'domicilio' && !F.direccion.trim()) return show('Escribe la dirección de entrega.', 'iDir');
+  if (!F.acepto) return show('Marca la casilla del aviso de privacidad para continuar.', 'iAcepto');
+  err.hidden = true; berr.hidden = true; sending = true; const btn = $('send'); btn.disabled = true; btn.textContent = 'Enviando…';
   try {
     const r = await postOrder({ a: 'pedido', fecha: F.fecha, hora: F.hora, nombre: F.nombre.trim(), telefono: tel, entrega: F.entrega, direccion: F.direccion.trim(), notas: F.notas.trim(), metodo: F.metodo, acepto: F.acepto, web: ($('iWeb') || {}).value || '', items: cart.map(l => ({ pid: l.pid, sel: l.selIds, qty: l.qty })) });
     if (!r || !r.ok) { show((r && r.error) || 'No se pudo enviar. Intenta de nuevo.'); return; }
