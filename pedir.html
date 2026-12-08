@@ -108,13 +108,32 @@ const waNum = n => { let p = String(n || '').replace(/\D/g, ''); if (p.length ==
 
 /* ---- modo de prueba: guarda en este navegador ---- */
 let memDB = null;
-function demoSeedConfig() {
-  const o = (id, nombre) => ({ id, nombre, extra: 0, activo: true });
-  return { nombre: 'Mi cocina', whatsapp: '', abierto: true, horaLimite: '10:00', envio: 0, domicilio: true, recoger: true, datosPago: '', aviso: '',
-    menu: [{ id: 'comida', cat: 'Comida del día', nombre: 'Comida del día', precio: 95, activo: true, grupos: [
-      { id: 'sopa', nombre: 'Sopa', opciones: [o('sopa-fria', 'Sopa fría'), o('consome', 'Consomé'), o('arroz', 'Arroz')] },
-      { id: 'plato', nombre: 'Plato principal', opciones: [o('flautas', 'Flautas de res (2 piezas)'), o('pambazo', 'Pambazo'), o('fajitas', 'Fajitas de pollo'), o('pechuga-asada', 'Pechuga asada'), o('pechuga-emp', 'Pechuga empanizada'), o('milanesa', 'Milanesa de res suprema con puré de papa')] }] }] };
+function menuCompleto_() {
+  const o = (id, nombre, activo, extra) => ({ id: id, nombre: nombre, extra: extra || 0, activo: !!activo });
+  return {
+    listas: [
+      { id: 'sopa', nombre: 'Sopa', opciones: [o('sopa-fria', 'Sopa fría', 1), o('caldito-hongos', 'Caldito de hongos', 1), o('arroz', 'Arroz', 1),
+        o('consome', 'Consomé'), o('crema-espinaca', 'Crema de espinaca'), o('sopa-pasta', 'Sopa de pasta')] },
+      { id: 'plato', nombre: 'Guiso', opciones: [o('bistec-pasilla', 'Bistec de res en chilito pasilla', 1), o('costilla-arbol', 'Costilla de cerdo en salsa de árbol', 1),
+        o('pechuga-asada', 'Pechuga asada', 1), o('pechuga-emp', 'Pechuga empanizada', 1), o('milanesa-suprema', 'Milanesa de res suprema con puré de papa', 1),
+        o('milanesa-papas', 'Milanesa de res con papas a la francesa'), o('mole-olla', 'Mole de olla'), o('enmoladas', 'Enmoladas (4, con crema, queso y cebolla)'),
+        o('tinga', 'Tinga de pollo (porción para 2 tostadas)'), o('alambre-cerdo', 'Alambre de cerdo'), o('alambre-pollo', 'Alambre de pollo'),
+        o('flautas', 'Flautas de res (2 piezas)'), o('hamburguesa', 'Hamburguesa con papas a la francesa'), o('pambazo', 'Pambazo'), o('fajitas', 'Fajitas de pollo')] }
+    ],
+    menu: [
+      { id: 'comida', cat: 'Comida del día', nombre: 'Comida completa', precio: 95, activo: true, grupos: [{ ref: 'sopa' }, { ref: 'plato' }] },
+      { id: 'solo-sopa', cat: 'Por separado', nombre: 'Solo sopa', precio: 35, activo: true,
+        grupos: [{ ref: 'sopa' }, { id: 'porcion-sopa', nombre: 'Porción', opciones: [o('sencilla', 'Sencilla', 1), o('doble', 'Doble', 1, 30)] }] },
+      { id: 'solo-guiso', cat: 'Por separado', nombre: 'Solo guiso', precio: 75, activo: true,
+        grupos: [{ ref: 'plato' }, { id: 'porcion-guiso', nombre: 'Porción', opciones: [o('sencilla', 'Sencilla', 1), o('doble', 'Doble', 1, 65)] }] },
+      { id: 'agua', cat: 'Bebidas', nombre: 'Agua del día', precio: 25, activo: true, grupos: [] }
+    ]
+  };
 }
+function demoSeedConfig() {
+  return Object.assign({ nombre: 'Mi cocina', whatsapp: '', abierto: true, horaLimite: '', envio: 0, domicilio: true, recoger: true, datosPago: '', aviso: '' }, menuCompleto_());
+}
+const G = p => (p.grupos || []).map(g => g.ref ? (C.listas || []).find(l => l.id === g.ref) : g).filter(Boolean);
 function demoDB() {
   let d = memDB;
   try { const t = localStorage.getItem(DEMO_KEY); if (t) d = JSON.parse(t); } catch (e) {}
@@ -125,9 +144,8 @@ function demoSave(d) { memDB = d; try { localStorage.setItem(DEMO_KEY, JSON.stri
 function demoOrder(b) {
   const d = demoDB(), cfg = d.config, t = ymd(new Date()), now = pad(new Date().getHours()) + ':' + pad(new Date().getMinutes());
   if (!cfg.abierto) return { ok: false, error: 'Por ahora no estamos recibiendo pedidos.' };
-  if (b.fecha === t && cfg.horaLimite && now >= cfg.horaLimite) return { ok: false, error: 'Los pedidos para hoy se reciben antes de las ' + cfg.horaLimite + '. Puedes pedir para mañana.' };
-  const items = b.items.map(l => { const p = cfg.menu.find(x => x.id === l.pid); let price = +p.precio; const sel = (p.grupos || []).map((g, i) => { const op = g.opciones.find(o => o.id === l.sel[i]); price += +op.extra || 0; return { g: g.nombre, o: op.nombre }; }); return { k: uid(), pid: p.id, name: p.nombre, sel, price, qty: l.qty }; });
-  const o = { id: uid(), folio: ++d.folio, date: b.fecha, time: b.hora, name: b.nombre, phone: b.telefono, addr: b.direccion, mode: b.entrega, items, ship: b.entrega === 'domicilio' ? +cfg.envio || 0 : 0, notes: b.notas, status: 'nuevo', paid: false, method: b.metodo, adv: 0, origin: 'formulario', accepted: false, deleted: false, created: Date.now(), updated: Date.now() };
+  const items = b.items.map(l => { const p = cfg.menu.find(x => x.id === l.pid); let price = +p.precio; const sel = G(p).map((g, i) => { const op = g.opciones.find(o => o.id === l.sel[i]); price += +op.extra || 0; return { g: g.nombre, o: op.nombre }; }); return { k: uid(), pid: p.id, name: p.nombre, sel, price, qty: l.qty }; });
+  const o = { id: uid(), folio: ++d.folio, date: b.fecha, time: b.hora, name: b.nombre || 'Sin nombre', phone: b.telefono, addr: b.direccion, mode: b.entrega, items, ship: b.entrega === 'domicilio' ? +cfg.envio || 0 : 0, notes: b.notas, status: 'nuevo', paid: false, method: b.metodo, adv: 0, origin: 'formulario', accepted: false, deleted: false, created: Date.now(), updated: Date.now() };
   d.orders.push(o); demoSave(d);
   return { ok: true, folio: o.folio, items, ship: o.ship, total: items.reduce((a, i) => a + i.price * i.qty, 0) + o.ship };
 }
@@ -144,7 +162,7 @@ async function postOrder(b) {
 /* ---- estado ---- */
 let C = null, HOY = '', HORA = '', cart = [], pick = {}, qty = {}, me = {}, F = {}, sending = false;
 try { me = JSON.parse(localStorage.getItem(ME_KEY) || '{}') || {}; } catch (e) { me = {}; }
-const canToday = () => !C.horaLimite || HORA < C.horaLimite;
+const canToday = () => true;
 const lineName = l => l.sel.length ? l.sel.map(s => s.o).join(' + ') : '';
 const sub = () => cart.reduce((a, l) => a + l.price * l.qty, 0);
 const ship = () => F.entrega === 'domicilio' ? (+C.envio || 0) : 0;
@@ -157,7 +175,7 @@ async function load() {
     C = r.config; HOY = r.hoy; HORA = r.hora;
     F = { fecha: canToday() ? HOY : addD(HOY, 1), nombre: me.nombre || '', telefono: me.telefono || '', direccion: me.direccion || '', entrega: me.entrega && (me.entrega === 'domicilio' ? C.domicilio : C.recoger) ? me.entrega : (C.recoger ? 'recoge' : 'domicilio'), hora: '', notas: '', metodo: 'efectivo', acepto: false };
     $('biz').textContent = C.nombre || '';
-    $('cut').textContent = C.horaLimite ? 'Pedidos antes de las ' + C.horaLimite : 'Haz tu pedido';
+    $('cut').textContent = 'Haz tu pedido aquí';
     document.title = 'Pedidos · ' + (C.nombre || 'Haz tu pedido');
     render();
   } catch (e) {
@@ -171,26 +189,25 @@ function render() {
     $('app').innerHTML = `<div class="state"><p>Por ahora no estamos recibiendo pedidos por aquí.</p>${C.whatsapp ? `<a class="btn wa" href="https://wa.me/${waNum(C.whatsapp)}" target="_blank" rel="noopener">Escríbenos por WhatsApp</a>` : ''}</div>`;
     return;
   }
-  const prods = C.menu.filter(p => p.activo && (p.grupos || []).every(g => g.opciones.some(o => o.activo)));
+  const prods = C.menu.filter(p => p.activo && G(p).every(g => g.opciones.some(o => o.activo)));
   const cats = [...new Set(prods.map(p => p.cat || 'Menú'))];
   const tm = addD(HOY, 1);
   $('app').innerHTML = `${DEMO ? '<p class="demo">Modo de prueba: los pedidos se guardan solo en este navegador.</p>' : ''}
   <section class="sec"><h2 class="cap">¿Para cuándo?</h2><div class="seg" role="group">
-    <button type="button" data-act="fecha" data-v="${HOY}" class="${F.fecha === HOY ? 'on' : ''}" ${canToday() ? '' : 'disabled'}>Hoy<small>${canToday() ? longDate(HOY) : 'Cerrado desde las ' + esc(C.horaLimite)}</small></button>
+    <button type="button" data-act="fecha" data-v="${HOY}" class="${F.fecha === HOY ? 'on' : ''}">Hoy<small>${longDate(HOY)}</small></button>
     <button type="button" data-act="fecha" data-v="${tm}" class="${F.fecha === tm ? 'on' : ''}">Mañana<small>${longDate(tm)}</small></button></div></section>
-  ${cats.map(c => `<section class="sec"><h2 class="cap">${esc(c)}</h2>${prods.filter(p => (p.cat || 'Menú') === c).map(prodH).join('')}</section>`).join('') || '<p class="state">El menú de hoy aún no está listo.</p>'}
+  ${cats.map(c => `<section class="sec"><h2 class="cap">${esc(c)}</h2>${prods.filter(p => (p.cat || 'Menú') === c).map(prodH).join('')}</section>`).join('') || '<p class="state">El menú aún no está listo.</p>'}
   <section class="sec"><h2 class="cap">Tu pedido</h2><div class="cart" id="cart"></div></section>
   <form class="sec" id="frm" novalidate><h2 class="cap">Tus datos</h2>
-    <label class="f">Nombre<input id="iNombre" autocomplete="name" value="${esc(F.nombre)}"></label>
-    <label class="f">WhatsApp<input id="iTel" inputmode="tel" autocomplete="tel" placeholder="10 dígitos" value="${esc(F.telefono)}"></label>
+    <label class="f">Nombre<input id="iNombre" autocomplete="name" placeholder="Para saber de quién es el pedido" value="${esc(F.nombre)}"></label>
+    <label class="f">WhatsApp<input id="iTel" inputmode="tel" autocomplete="tel" placeholder="Opcional · para confirmarte" value="${esc(F.telefono)}"></label>
     ${C.domicilio && C.recoger ? `<div class="seg" role="group" style="margin-bottom:14px"><button type="button" data-act="entrega" data-v="recoge" class="${F.entrega === 'recoge' ? 'on' : ''}">Paso a recoger</button><button type="button" data-act="entrega" data-v="domicilio" class="${F.entrega === 'domicilio' ? 'on' : ''}">A domicilio${+C.envio ? `<small>Envío ${money(C.envio)}</small>` : ''}</button></div>` : `<p class="hint" style="margin:0 0 14px">${C.domicilio ? 'Entregamos a domicilio' + (+C.envio ? ' · envío ' + money(C.envio) : '') : 'Pasas a recoger tu pedido'}.</p>`}
-    <label class="f" id="dirBox" ${F.entrega === 'domicilio' ? '' : 'hidden'}>Dirección de entrega<input id="iDir" autocomplete="street-address" placeholder="Calle, número, colonia y referencias" value="${esc(F.direccion)}"></label>
-    <div class="row2"><label class="f">Hora aproximada<input id="iHora" type="time" value="${esc(F.hora)}"></label><div></div></div>
+    <label class="f" id="dirBox" ${F.entrega === 'domicilio' ? '' : 'hidden'}>¿Dónde te lo entregamos?<input id="iDir" autocomplete="off" placeholder="Lugar, piso o referencias" value="${esc(F.direccion)}"></label>
     <label class="f">Notas<textarea id="iNotas" rows="2" placeholder="Sin cebolla, salsa aparte…">${esc(F.notas)}</textarea></label>
     <h2 class="cap" style="margin:22px 0 10px">¿Cómo pagas?</h2>
     <div class="seg" role="group"><button type="button" data-act="metodo" data-v="efectivo" class="${F.metodo === 'efectivo' ? 'on' : ''}">Efectivo</button><button type="button" data-act="metodo" data-v="transferencia" class="${F.metodo === 'transferencia' ? 'on' : ''}">Transferencia</button></div>
     <div class="trap" aria-hidden="true"><label>Sitio web<input id="iWeb" tabindex="-1" autocomplete="off"></label></div>
-    <label class="chk" style="margin-top:22px"><input type="checkbox" id="iAcepto" ${F.acepto ? 'checked' : ''}><span>Acepto que usen mis datos para atender mi pedido.</span></label>
+    <p class="hint" style="margin-top:22px">Al enviar tu pedido aceptas el uso de tus datos para atenderlo.</p>
     <details class="aviso"><summary>Leer aviso de privacidad</summary><p id="avisoTxt"></p></details>
     <p class="err" id="err" role="alert" hidden></p>
   </form>`;
@@ -200,7 +217,7 @@ function render() {
 }
 
 function prodH(p) {
-  const id = esc(p.id), gs = p.grupos || [];
+  const id = esc(p.id), gs = G(p);
   if (!gs.length) return `<div class="prod"><h3><span>${esc(p.nombre)}</span><span class="num">${money(p.precio)}</span></h3><div class="addrow"><button type="button" class="btn line" data-act="addSimple" data-p="${id}">Agregar</button></div></div>`;
   const q = qty[p.id] || 1, sel = pick[p.id] || {};
   return `<div class="prod"><h3><span>${esc(p.nombre)}</span><span class="num">${money(p.precio)}</span></h3>
@@ -221,7 +238,7 @@ function setSeg(b) { b.parentElement.querySelectorAll('button').forEach(x => x.c
 
 function addLine(p, selIds) {
   let price = +p.precio || 0;
-  const sel = (p.grupos || []).map((g, i) => { const o = g.opciones.find(x => x.id === selIds[i]); price += +o.extra || 0; return { g: g.nombre, o: o.nombre, id: o.id }; });
+  const sel = G(p).map((g, i) => { const o = g.opciones.find(x => x.id === selIds[i]); price += +o.extra || 0; return { g: g.nombre, o: o.nombre, id: o.id }; });
   const key = p.id + '|' + selIds.join('|'), q = qty[p.id] || 1;
   const ex = cart.find(l => l.key === key);
   if (ex) ex.qty += q; else cart.push({ key, pid: p.id, name: p.nombre, sel, selIds, price, qty: q });
@@ -239,13 +256,13 @@ document.addEventListener('click', e => {
     case 'opt': { const s = pick[p.id] = pick[p.id] || {}; s[b.dataset.g] = b.dataset.v; b.parentElement.querySelectorAll('.opt').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); const h = $('h-' + p.id); if (h) h.hidden = true; break; }
     case 'q-': case 'q+': { qty[p.id] = Math.max(1, Math.min(50, (qty[p.id] || 1) + (a === 'q+' ? 1 : -1))); b.parentElement.querySelector('span').textContent = qty[p.id]; break; }
     case 'addCombo': {
-      const s = pick[p.id] || {}, miss = p.grupos.find(g => !s[g.id] || !g.opciones.some(o => o.id === s[g.id] && o.activo));
+      const s = pick[p.id] || {}, miss = G(p).find(g => !s[g.id] || !g.opciones.some(o => o.id === s[g.id] && o.activo));
       const h = $('h-' + p.id);
       if (miss) { h.textContent = 'Elige tu ' + miss.nombre.toLowerCase() + '.'; h.hidden = false; break; }
-      addLine(p, p.grupos.map(g => s[g.id])); pick[p.id] = {}; qty[p.id] = 1;
+      addLine(p, G(p).map(g => s[g.id])); pick[p.id] = {}; qty[p.id] = 1;
       b.closest('.prod').querySelectorAll('.opt.on').forEach(x => { x.classList.remove('on'); x.setAttribute('aria-checked', false); });
       b.parentElement.querySelector('.stp span').textContent = '1';
-      h.textContent = '¡Agregado! Puedes armar otra con opciones distintas.'; h.hidden = false; break;
+      h.textContent = '¡Agregado! Puedes agregar otra con opciones distintas.'; h.hidden = false; break;
     }
     case 'addSimple': qty[p.id] = 1; addLine(p, []); break;
     case 'c-': case 'c+': { const l = cart[+b.dataset.i]; if (!l) break; l.qty += a === 'c+' ? 1 : -1; if (l.qty < 1) cart.splice(+b.dataset.i, 1); renderCart(); break; }
@@ -263,16 +280,12 @@ $('send').addEventListener('click', async () => {
   if (sending || !C) return;
   const err = $('err'), berr = $('berr'), show = (m, el) => { err.textContent = m; err.hidden = false; berr.textContent = m; berr.hidden = false; const t = el ? $(el) : null; if (t) { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); try { t.focus({ preventScroll: true }); } catch (x) {} } };
   // si eligió sopa y plato pero no tocó "Agregar al pedido", lo agregamos por ella
-  C.menu.forEach(p => { const s = pick[p.id] || {}, gs = p.grupos || []; if (p.activo && gs.length && gs.every(g => s[g.id] && g.opciones.some(o => o.id === s[g.id] && o.activo))) { addLine(p, gs.map(g => s[g.id])); pick[p.id] = {}; qty[p.id] = 1; document.querySelectorAll('.opt.on').forEach(x => { if (x.dataset.p === p.id) { x.classList.remove('on'); x.setAttribute('aria-checked', false); } }); } });
+  C.menu.forEach(p => { const s = pick[p.id] || {}, gs = G(p); if (p.activo && gs.length && gs.every(g => s[g.id] && g.opciones.some(o => o.id === s[g.id] && o.activo))) { addLine(p, gs.map(g => s[g.id])); pick[p.id] = {}; qty[p.id] = 1; document.querySelectorAll('.opt.on').forEach(x => { if (x.dataset.p === p.id) { x.classList.remove('on'); x.setAttribute('aria-checked', false); } }); } });
   const tel = F.telefono.replace(/\D/g, '').slice(-10);
-  if (!cart.length) return show('Elige tu sopa y tu plato, y toca “Agregar al pedido”.', 'cart');
-  if (!F.nombre.trim()) return show('Escribe tu nombre.', 'iNombre');
-  if (tel.length !== 10) return show('Escribe tu WhatsApp a 10 dígitos.', 'iTel');
-  if (F.entrega === 'domicilio' && !F.direccion.trim()) return show('Escribe la dirección de entrega.', 'iDir');
-  if (!F.acepto) return show('Marca la casilla del aviso de privacidad para continuar.', 'iAcepto');
+  if (!cart.length) return show('Elige lo que quieres y toca “Agregar al pedido”.', 'cart');
   err.hidden = true; berr.hidden = true; sending = true; const btn = $('send'); btn.disabled = true; btn.textContent = 'Enviando…';
   try {
-    const r = await postOrder({ a: 'pedido', fecha: F.fecha, hora: F.hora, nombre: F.nombre.trim(), telefono: tel, entrega: F.entrega, direccion: F.direccion.trim(), notas: F.notas.trim(), metodo: F.metodo, acepto: F.acepto, web: ($('iWeb') || {}).value || '', items: cart.map(l => ({ pid: l.pid, sel: l.selIds, qty: l.qty })) });
+    const r = await postOrder({ a: 'pedido', fecha: F.fecha, hora: F.hora, nombre: F.nombre.trim(), telefono: tel, entrega: F.entrega, direccion: F.direccion.trim(), notas: F.notas.trim(), metodo: F.metodo, acepto: true, web: ($('iWeb') || {}).value || '', items: cart.map(l => ({ pid: l.pid, sel: l.selIds, qty: l.qty })) });
     if (!r || !r.ok) { show((r && r.error) || 'No se pudo enviar. Intenta de nuevo.'); return; }
     try { localStorage.setItem(ME_KEY, JSON.stringify({ nombre: F.nombre.trim(), telefono: tel, direccion: F.direccion.trim(), entrega: F.entrega })); } catch (e) {}
     done(r);
@@ -280,12 +293,13 @@ $('send').addEventListener('click', async () => {
   finally { sending = false; btn.disabled = false; btn.textContent = 'Enviar pedido'; }
 });
 
+const tel10 = () => F.telefono.replace(/\D/g, '').length >= 10;
 function done(r) {
   const items = r.items || [], first = F.nombre.trim().split(' ')[0];
   const lines = items.map(i => `${i.qty} × ${i.name}${i.sel && i.sel.length ? ' (' + i.sel.map(s => s.o).join(' + ') + ')' : ''}`);
-  const msg = `Hola, soy ${F.nombre.trim()}. Acabo de hacer el pedido #${r.folio} para el ${longDate(F.fecha)}${F.hora ? ' a las ' + F.hora : ''}:\n${lines.map(l => '• ' + l).join('\n')}\nTotal: ${money(r.total)}\n${F.entrega === 'domicilio' ? 'Entrega en: ' + F.direccion.trim() : 'Paso a recoger'} · Pago: ${F.metodo}`;
+  const msg = `Hola${F.nombre.trim() ? ', soy ' + F.nombre.trim() : ''}. Acabo de hacer el pedido #${r.folio} para el ${longDate(F.fecha)}${F.hora ? ' a las ' + F.hora : ''}:\n${lines.map(l => '• ' + l).join('\n')}\nTotal: ${money(r.total)}\n${F.entrega === 'domicilio' ? 'Entrega' + (F.direccion.trim() ? ' en: ' + F.direccion.trim() : ' a domicilio') : 'Paso a recoger'} · Pago: ${F.metodo}`;
   $('bar').hidden = true;
-  $('app').innerHTML = `<div class="done state"><h2>¡Gracias, ${esc(first)}!</h2><p>Recibimos tu pedido <b class="num">#${esc(r.folio)}</b> para el <b>${esc(longDate(F.fecha))}</b>. Te confirmamos por WhatsApp.</p>
+  $('app').innerHTML = `<div class="done state"><h2>¡Gracias${first ? ', ' + esc(first) : ''}!</h2><p>Recibimos tu pedido <b class="num">#${esc(r.folio)}</b> para el <b>${esc(longDate(F.fecha))}</b>. ${tel10() ? 'Te confirmamos por WhatsApp.' : ''}</p>
   <div class="tk">${items.map(i => `<div class="sum"><span>${i.qty} × ${esc(i.name)}${i.sel && i.sel.length ? `<br><small style="color:var(--mute)">${esc(i.sel.map(s => s.o).join(' + '))}</small>` : ''}</span><span class="num">${money(i.price * i.qty)}</span></div>`).join('')}${+r.ship ? `<div class="sum"><span>Envío</span><span class="num">${money(r.ship)}</span></div>` : ''}<div class="sum t"><span>Total</span><span class="num">${money(r.total)}</span></div></div>
   ${F.metodo === 'transferencia' && C.datosPago ? `<p class="cap" style="text-align:left">Datos para transferir</p><p class="pago" id="pago"></p>` : ''}
   <div class="acts">${C.whatsapp ? `<a class="btn wa" href="https://wa.me/${waNum(C.whatsapp)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Avisar por WhatsApp</a>` : ''}<button class="btn line" data-act="again">Hacer otro pedido</button></div></div>`;
