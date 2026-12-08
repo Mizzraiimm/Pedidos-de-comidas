@@ -200,7 +200,7 @@ const stName = k => k === 'cancelado' ? 'Cancelado' : (ST.find(s => s[0] === k) 
 const $ = id => document.getElementById(id);
 const byTime = (a, b) => (a.time || '99').localeCompare(b.time || '99');
 const selTxt = i => (i.sel || []).map(s => s.o).join(' + ');
-const G = p => (p.grupos || []).map(g => g.ref ? (C().listas || []).find(l => l.id === g.ref) : g).filter(Boolean);
+const G = p => (p.grupos || []).map(g => g.ref ? (C().listas || []).find(l => l.id === g.ref) : g).filter(g => g && (g.opciones || []).length);
 const waNum = n => { let p = String(n || '').replace(/\D/g, ''); if (p.length === 10) p = '52' + p; return p; };
 
 /* ---------- modo de prueba (sin hoja de Google) ---------- */
@@ -563,6 +563,7 @@ function listaH(l) {
 function menuProd(p) {
   const P = esc(p.id);
   return `<div class="prod ${p.activo ? '' : 'off'}"><div class="ed"><input data-f="pnombre" data-p="${P}" value="${esc(p.nombre)}" aria-label="Nombre"><input data-f="pprecio" data-p="${P}" value="${p.precio}" inputmode="decimal" aria-label="Precio" class="num"><button class="tg ${p.activo ? 'on' : ''}" data-act="ptog" data-p="${P}" aria-pressed="${p.activo}" aria-label="Disponible">${p.activo ? '✓' : ''}</button><button class="x" data-act="pdel" data-p="${P}" aria-label="Quitar platillo">×</button></div>
+  ${p.activo && G(p).some(g => !g.opciones.some(o => o.activo)) ? `<p class="err" style="margin:4px 0">No aparece en el formulario: prende al menos una opción de ${esc(G(p).filter(g => !g.opciones.some(o => o.activo)).map(g => g.nombre.toLowerCase()).join(' y '))}.</p>` : ''}
   <label style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;margin:4px 0 0">Categoría <select class="sel" data-f="pcat" data-p="${P}" style="max-width:200px">${[...new Set([...CATS, p.cat || 'Otros'])].map(c => `<option ${c === (p.cat || 'Otros') ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
   ${(p.grupos || []).map(g => { if (g.ref) { const l = (C().listas || []).find(x => x.id === g.ref); return `<div class="grp" style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span class="mute">Elige ${esc(l ? l.nombre.toLowerCase() : g.ref)} · usa la lista</span><button class="x" data-act="gdel" data-p="${P}" data-r="${esc(g.ref)}" aria-label="Quitar">×</button></div>`; } const G = esc(g.id); return `<div class="grp"><div class="ed" style="grid-template-columns:minmax(0,1fr) 44px"><input data-f="gnombre" data-p="${P}" data-g="${G}" value="${esc(g.nombre)}" aria-label="Nombre del grupo" style="font-weight:700"><button class="x" data-act="gdel" data-p="${P}" data-g="${G}" aria-label="Quitar grupo">×</button></div>
     ${g.opciones.map(o => { const O = esc(o.id); return `<div class="ed ${o.activo ? '' : 'off'}"><input data-f="onombre" data-p="${P}" data-g="${G}" data-o="${O}" value="${esc(o.nombre)}" aria-label="Opción"><input data-f="oextra" data-p="${P}" data-g="${G}" data-o="${O}" value="${+o.extra || ''}" placeholder="+$" inputmode="decimal" aria-label="Costo extra" class="num"><button class="tg ${o.activo ? 'on' : ''}" data-act="otog" data-p="${P}" data-g="${G}" data-o="${O}" aria-pressed="${o.activo}" aria-label="Disponible hoy">${o.activo ? '✓' : ''}</button><button class="x" data-act="odel" data-p="${P}" data-g="${G}" data-o="${O}" aria-label="Quitar opción">×</button></div>`; }).join('')}

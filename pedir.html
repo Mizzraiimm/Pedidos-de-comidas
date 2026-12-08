@@ -141,7 +141,7 @@ function menuCompleto_() {
 function demoSeedConfig() {
   return Object.assign({ nombre: 'Mi cocina', whatsapp: '', abierto: true, horaLimite: '', envio: 0, domicilio: true, recoger: true, datosPago: '', aviso: '' }, menuCompleto_());
 }
-const G = p => (p.grupos || []).map(g => g.ref ? (C.listas || []).find(l => l.id === g.ref) : g).filter(Boolean);
+const G = p => (p.grupos || []).map(g => g.ref ? (C.listas || []).find(l => l.id === g.ref) : g).filter(g => g && (g.opciones || []).length);
 function demoDB() {
   let d = memDB;
   try { const t = localStorage.getItem(DEMO_KEY); if (t) d = JSON.parse(t); } catch (e) {}
