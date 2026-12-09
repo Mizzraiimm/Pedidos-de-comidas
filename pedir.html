@@ -116,39 +116,27 @@ const waNum = n => { let p = String(n || '').replace(/\D/g, ''); if (p.length ==
 const selTxt = i => (i.sel || []).map(s => s.o + (s.d ? ' (doble)' : '')).join(' + ');
 
 // ---- catálogo y armado de pedidos (mismo código en servidor, formulario y libreta) ----
-function menuCompleto_() {
-  const o = (id, nombre, activo, precio) => { const x = { id: id, nombre: nombre, activo: !!activo }; if (precio !== undefined) x.precio = precio; return x; };
-  return {
-    precios: { comida: 95, sopa: 35, plato: 75, sopaDoble: 30, platoDoble: 65 },
-    especial: { activo: false, nombre: 'Pozole', precio: 110 },
-    sopas: [o('sopa-fria', 'Sopa fría', 1), o('caldito-hongos', 'Caldito de hongos', 1), o('arroz', 'Arroz', 1),
-      o('consome', 'Consomé'), o('crema-espinaca', 'Crema de espinaca'), o('sopa-pasta', 'Sopa de pasta')],
-    platos: [o('bistec-pasilla', 'Bistec de res en chilito pasilla', 1), o('costilla-arbol', 'Costilla de cerdo en salsa de árbol', 1),
-      o('pechuga-asada', 'Pechuga asada', 1), o('pechuga-emp', 'Pechuga empanizada', 1), o('milanesa-suprema', 'Milanesa de res suprema con puré de papa', 1),
-      o('milanesa-papas', 'Milanesa de res con papas a la francesa'), o('mole-olla', 'Mole de olla'), o('enmoladas', 'Enmoladas (4, con crema, queso y cebolla)'),
-      o('tinga', 'Tinga de pollo (porción para 2 tostadas)'), o('alambre-cerdo', 'Alambre de cerdo'), o('alambre-pollo', 'Alambre de pollo'),
-      o('flautas', 'Flautas de res (2 piezas)'), o('hamburguesa', 'Hamburguesa con papas a la francesa'), o('pambazo', 'Pambazo'), o('fajitas', 'Fajitas de pollo')],
-    bebidas: [o('agua-dia', 'Agua del día', 1, 25)],
-    otros: [o('fruta', 'Fruta', 0, 25), o('postre', 'Postre', 0, 30), o('pan', 'Pan', 0, 15)]
-  };
-}
+// Catálogo armado con todos los menús de Dulce. Lo que tiene "activo":true es lo que aparece prendido al cargarlo.
+const CATALOGO = {"precios":{"comida":95,"sopa":35,"plato":75,"sopaDoble":30,"platoDoble":65},"especial":{"activo":false,"nombre":"Pozole de cerdo o pollo (con sus complementos)","precio":110},"sopas":[{"id":"sopa-fria","nombre":"Sopa fría","activo":true},{"id":"arroz","nombre":"Arroz","activo":true},{"id":"consome","nombre":"Consomé","activo":false},{"id":"crema-de-espinaca","nombre":"Crema de espinaca","activo":true},{"id":"crema-de-zanahoria","nombre":"Crema de zanahoria","activo":true},{"id":"sopa-de-fideo","nombre":"Sopa de fideo","activo":false},{"id":"caldito-de-hongos","nombre":"Caldito de hongos","activo":false},{"id":"caldito-de-habas","nombre":"Caldito de habas","activo":false},{"id":"caldito-de-lentejas","nombre":"Caldito de lentejas","activo":false}],"platos":[{"id":"albondigas-de-res-en-caldill","nombre":"Albóndigas de res en caldillo de jitomate","activo":false},{"id":"alambre-de-cerdo","nombre":"Alambre de cerdo","activo":false},{"id":"alambre-de-pollo","nombre":"Alambre de pollo","activo":false},{"id":"atun-a-la-vizcaina","nombre":"Atún a la vizcaína","activo":false},{"id":"bistec-de-cerdo-con-papitas-","nombre":"Bistec de cerdo con papitas y rajas","activo":false},{"id":"bistec-de-res-en-chilito-pas","nombre":"Bistec de res en chilito pasilla","activo":false},{"id":"bistec-de-res-encebollado-co","nombre":"Bistec de res encebollado (con pico de gallo y guacamole)","activo":false},{"id":"bisteces-de-res-a-la-mexican","nombre":"Bisteces de res a la mexicana","activo":false},{"id":"bisteces-de-res-en-salsa-de-","nombre":"Bisteces de res en salsa de guajillo","activo":false},{"id":"calabacitas-a-la-mexicana","nombre":"Calabacitas a la mexicana","activo":false},{"id":"calabacitas-a-la-mexicana-co","nombre":"Calabacitas a la mexicana con carne de cerdo","activo":false},{"id":"calabacitas-rellenas-de-ques","nombre":"Calabacitas rellenas de queso en caldillo de jitomate","activo":false},{"id":"caldito-de-pollo","nombre":"Caldito de pollo","activo":false},{"id":"caldito-de-res","nombre":"Caldito de res","activo":false},{"id":"carne-campechana-res-con-lon","nombre":"Carne campechana (res con longaniza, cilantro, cebollita, limón y salsita)","activo":false},{"id":"carne-en-su-jugo","nombre":"Carne en su jugo","activo":false},{"id":"chicharron-en-salsa-roja","nombre":"Chicharrón en salsa roja","activo":false},{"id":"chicharron-en-salsa-verde","nombre":"Chicharrón en salsa verde","activo":false},{"id":"chile-relleno-de-picadillo","nombre":"Chile relleno de picadillo","activo":false},{"id":"chile-relleno-de-queso","nombre":"Chile relleno de queso","activo":false},{"id":"chilito-pasilla-con-bistec-d","nombre":"Chilito pasilla con bistec de cerdo","activo":false},{"id":"chuleta-ahumada-con-pure-de-","nombre":"Chuleta ahumada con puré de papa","activo":false},{"id":"costillas-asadas-con-panela-","nombre":"Costillas asadas con panela, nopalitos y guacamole","activo":false},{"id":"costillas-bbq","nombre":"Costillas BBQ","activo":false},{"id":"costillas-mango-habanero","nombre":"Costillas mango habanero","activo":false},{"id":"costillitas-de-cerdo-en-sals","nombre":"Costillitas de cerdo en salsa de árbol","activo":false},{"id":"croquetas-de-papa-con-atun-c","nombre":"Croquetas de papa con atún (con ensalada)","activo":false},{"id":"croquetas-de-res-con-ensalad","nombre":"Croquetas de res (con ensalada)","activo":false},{"id":"croquetas-de-trigo-2-con-ens","nombre":"Croquetas de trigo (2, con ensaladita)","activo":false},{"id":"empanadas-de-pollo-2-con-ens","nombre":"Empanadas de pollo (2, con ensalada y salsita)","activo":false},{"id":"enchiladas-verdes-4-con-crem","nombre":"Enchiladas verdes (4, con crema, queso y cebollita)","activo":false},{"id":"enfrijoladas-4-con-longaniza","nombre":"Enfrijoladas (4, con longaniza, crema, queso y cebollita)","activo":false},{"id":"enmoladas-4-con-crema-queso-","nombre":"Enmoladas (4, con crema, queso y cebolla)","activo":false},{"id":"ensalada-rusa-con-atun","nombre":"Ensalada rusa con atún","activo":false},{"id":"ensalada-rusa-con-pollo","nombre":"Ensalada rusa con pollo","activo":false},{"id":"fajitas-de-pollo","nombre":"Fajitas de pollo","activo":false},{"id":"flautas-de-res-2-piezas","nombre":"Flautas de res (2 piezas)","activo":false},{"id":"hamburguesa-con-papas-a-la-f","nombre":"Hamburguesa con papas a la francesa","activo":false,"aparte":true,"precio":90},{"id":"longaniza-en-salsa-de-morita","nombre":"Longaniza en salsa de morita","activo":false},{"id":"milanesa-de-res-con-ensalada","nombre":"Milanesa de res con ensalada y papas a la francesa","activo":true},{"id":"milanesa-de-res-suprema-con-","nombre":"Milanesa de res suprema con puré de papa","activo":false},{"id":"mole-de-olla","nombre":"Mole de olla","activo":false},{"id":"mole-verde-con-pechuga-deshe","nombre":"Mole verde con pechuga deshebrada","activo":false},{"id":"molito-con-pollo-deshebrado","nombre":"Molito con pollo deshebrado","activo":false},{"id":"muslitos-con-espinacas","nombre":"Muslitos con espinacas","activo":false},{"id":"nopales-con-carne-de-res-mol","nombre":"Nopales con carne de res molida","activo":false},{"id":"orejas-de-elefante","nombre":"Orejas de elefante","activo":false},{"id":"pambazo-lechuguita-crema-que","nombre":"Pambazo (lechuguita, crema, queso y salsita)","activo":false},{"id":"pechuga-asada","nombre":"Pechuga asada","activo":true},{"id":"pechuga-empanizada","nombre":"Pechuga empanizada","activo":true},{"id":"pechuga-en-crema-de-chipotle","nombre":"Pechuga en crema de chipotle","activo":false},{"id":"pechuga-en-crema-de-cilantro","nombre":"Pechuga en crema de cilantro","activo":false},{"id":"pechuga-en-crema-de-poblano","nombre":"Pechuga en crema de poblano","activo":false},{"id":"pechuga-parmesana-salsa-de-t","nombre":"Pechuga parmesana (salsa de tomate y costra de queso manchego)","activo":false},{"id":"picadillo-de-res-para-2-tost","nombre":"Picadillo de res (para 2 tostadas)","activo":false},{"id":"pollo-pibil","nombre":"Pollo pibil","activo":false},{"id":"suadero-en-salsa-de-chile-mo","nombre":"Suadero en salsa de chile morita","activo":false},{"id":"taquitos-dorados-de-frijol","nombre":"Taquitos dorados de frijol","activo":false},{"id":"taquitos-dorados-de-papa","nombre":"Taquitos dorados de papa","activo":false},{"id":"taquitos-dorados-de-pollo-4-","nombre":"Taquitos dorados de pollo (4, con lechuga, crema, queso y salsita)","activo":false},{"id":"tortitas-de-brocoli-en-caldi","nombre":"Tortitas de brócoli en caldillo de jitomate","activo":false},{"id":"tortitas-de-papa-2-con-ensal","nombre":"Tortitas de papa (2, con ensaladita)","activo":false},{"id":"tortitas-de-platano","nombre":"Tortitas de plátano","activo":false},{"id":"tortitas-de-pollo-en-caldill","nombre":"Tortitas de pollo en caldillo de jitomate","activo":false},{"id":"tostadas-de-tinga-2-con-sals","nombre":"Tostadas de tinga (2, con salsita, crema, queso y lechuga)","activo":false}],"bebidas":[{"id":"agua-dia","nombre":"Agua del día","activo":true,"precio":25}],"otros":[{"id":"costillas-bbq-solas-400-g-co","nombre":"Costillas BBQ solas (400 g, con vegetales y aderezo)","activo":false,"precio":130},{"id":"fruta","nombre":"Fruta","activo":false,"precio":25},{"id":"postre","nombre":"Postre","activo":false,"precio":30},{"id":"pan","nombre":"Pan","activo":false,"precio":15}]};
+function menuCompleto_() { return JSON.parse(JSON.stringify(CATALOGO)); }
 // q = { sopas:[{id,qty,doble}], platos:[...], bebidas:[{id,qty}], otros:[...], especial: n }
 // Si hay sopa y plato fuerte se cobran juntos como comida completa; lo que sobra se cobra solo.
 function armarPedido(cfg, q) {
   const P = cfg.precios || {}, items = [], esp = cfg.especial && cfg.especial.activo;
   const num = v => Math.min(50, Math.max(0, parseInt(v, 10) || 0));
-  const unidades = (lista, pedidos) => {
+  // los platos marcados "aparte" (no incluyen sopa ni frijoles) se cobran con su propio precio y no forman comida completa
+  const unidades = (lista, pedidos, aparte) => {
     const u = [];
     (pedidos || []).forEach(x => {
       const o = (lista || []).find(y => y.id === x.id && y.activo), n = num(x.qty);
-      if (o) for (let i = 0; i < n; i++) u.push({ o: o.nombre, d: !!x.doble });
+      if (o && !!o.aparte === !!aparte) for (let i = 0; i < n; i++) u.push({ o: o.nombre, d: !!x.doble, id: o.id, p: +o.precio || 0 });
     });
     return u;
   };
   const add = (pid, name, sel, price, cat) => {
     const key = pid + '|' + sel.map(s => s.o + (s.d ? '*' : '')).join('|');
     const ex = items.find(i => i._key === key);
-    if (ex) ex.qty++; else items.push({ _key: key, pid: pid, name: name, sel: sel, price: price, qty: 1, cat: cat });
+    if (ex) ex.qty++; else items.push({ _key: key, pid: pid, name: name, sel: sel, price: price, qty: 1, cat: cat, doble: /\(doble\)$/.test(name) });
   };
   if (esp) {
     const n = num(q.especial);
@@ -159,6 +147,7 @@ function armarPedido(cfg, q) {
       (+P.comida || 0) + (S[i].d ? +P.sopaDoble || 0 : 0) + (L[i].d ? +P.platoDoble || 0 : 0), 'Comida');
     S.slice(n).forEach(s => add('sopa', 'Sopa', [{ g: 'Sopa', o: s.o, d: s.d }], (+P.sopa || 0) + (s.d ? +P.sopaDoble || 0 : 0), 'Sopa'));
     L.slice(n).forEach(p => add('plato', 'Plato fuerte', [{ g: 'Plato fuerte', o: p.o, d: p.d }], (+P.plato || 0) + (p.d ? +P.platoDoble || 0 : 0), 'Plato fuerte'));
+    unidades(cfg.platos, q.platos, true).forEach(p => add('aparte:' + p.id, p.o + (p.d ? ' (doble)' : ''), [], p.p + (p.d ? +P.platoDoble || 0 : 0), 'Plato fuerte'));
   }
   [['bebidas', 'Bebidas'], ['otros', 'Otros']].forEach(([k, cat]) => (q[k] || []).forEach(x => {
     const o = (cfg[k] || []).find(y => y.id === x.id && y.activo), n = num(x.qty);
@@ -218,9 +207,9 @@ async function load() {
   }
 }
 
-function rowH(kind, o, price, dblExtra) {
+function rowH(kind, o, price, dblExtra, aparte) {
   const v = Q[kind][o.id] || { qty: 0, doble: false }, id = esc(o.id);
-  return `<div class="it ${v.qty ? 'on' : ''}"><div class="n">${esc(o.nombre)}${price != null ? `<small class="num">${money(price)}</small>` : ''}${v.qty && dblExtra != null ? `<button type="button" class="dbl ${v.doble ? 'on' : ''}" data-act="dbl" data-k="${kind}" data-id="${id}" aria-pressed="${!!v.doble}">${v.doble ? '✓ ' : ''}Porción doble${+dblExtra ? ' +' + money(dblExtra) : ''}</button>` : ''}</div><div class="ctl">
+  return `<div class="it ${v.qty ? 'on' : ''}"><div class="n">${esc(o.nombre)}${price != null ? `<small class="num">${money(price)}${aparte ? ' · no incluye sopa ni frijoles' : ''}</small>` : ''}${v.qty && dblExtra != null ? `<button type="button" class="dbl ${v.doble ? 'on' : ''}" data-act="dbl" data-k="${kind}" data-id="${id}" aria-pressed="${!!v.doble}">${v.doble ? '✓ ' : ''}Porción doble${+dblExtra ? ' +' + money(dblExtra) : ''}</button>` : ''}</div><div class="ctl">
   ${v.qty ? `<div class="stp"><button type="button" data-act="q" data-d="-1" data-k="${kind}" data-id="${id}" aria-label="Quitar uno">−</button><span class="num">${v.qty}</span><button type="button" data-act="q" data-d="1" data-k="${kind}" data-id="${id}" aria-label="Agregar uno">+</button></div>` : `<button type="button" class="add" data-act="q" data-d="1" data-k="${kind}" data-id="${id}">Agregar</button>`}
   </div></div>`;
 }
@@ -237,7 +226,7 @@ function render() {
     h += `<div class="esp"><span class="cap">Especial de hoy</span><h3>${esc(C.especial.nombre)}</h3><div class="row"><span class="pr num">${money(C.especial.precio)}</span>${Q.especial ? `<div class="stp"><button type="button" data-act="qe" data-d="-1" aria-label="Quitar uno">−</button><span class="num">${Q.especial}</span><button type="button" data-act="qe" data-d="1" aria-label="Agregar uno">+</button></div>` : `<button type="button" class="add" data-act="qe" data-d="1">Agregar</button>`}</div></div>`;
   } else {
     if (sopas.length) h += `<section class="sec"><h2 class="cap">Sopa</h2><p class="sub">Sola ${money(P.sopa)} · con plato fuerte es comida completa ${money(P.comida)}</p>${sopas.map(o => rowH('sopas', o, null, P.sopaDoble)).join('')}</section>`;
-    if (platos.length) h += `<section class="sec"><h2 class="cap">Plato fuerte</h2><p class="sub">Solo ${money(P.plato)} · con sopa es comida completa ${money(P.comida)}</p>${platos.map(o => rowH('platos', o, null, P.platoDoble)).join('')}</section>`;
+    if (platos.length) h += `<section class="sec"><h2 class="cap">Plato fuerte</h2><p class="sub">Solo ${money(P.plato)} · con sopa es comida completa ${money(P.comida)}</p>${platos.map(o => rowH('platos', o, o.aparte ? o.precio : null, o.aparte ? null : P.platoDoble, o.aparte)).join('')}</section>`;
   }
   if (beb.length) h += `<section class="sec"><h2 class="cap">${beb.length === 1 ? 'Agua' : 'Bebidas'}</h2>${beb.map(o => rowH('bebidas', o, o.precio, null)).join('')}</section>`;
   if (otr.length) h += `<section class="sec"><h2 class="cap">Otros</h2>${otr.map(o => rowH('otros', o, o.precio, null)).join('')}</section>`;
