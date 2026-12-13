@@ -358,7 +358,7 @@ const owed = o => !live(o) || o.paid ? 0 : Math.max(0, total(o) - numv(o.adv));
 function clients() {
   const m = new Map();
   [...L.orders].filter(vis).sort((a, b) => (a.created || 0) - (b.created || 0)).forEach(o => {
-    const ph = String(o.phone || '').replace(/\D/g, '').slice(-10), k = ph || o.name.trim().toLowerCase();
+    const ph = String(o.phone || '').replace(/\D/g, '').slice(-10), k = o.name.trim().toLowerCase() + '|' + ph;
     if (!k || o.name === 'Sin nombre' && !ph) return;
     const c = m.get(k) || { name: o.name, phone: '', addr: '', n: 0, v: 0 };
     c.name = o.name; if (o.phone) c.phone = o.phone; if (o.addr) c.addr = o.addr;
@@ -383,9 +383,10 @@ function toast(msg, act) {
   el.hidden = false; clearTimeout(tt); tt = setTimeout(() => { el.hidden = true; }, act ? 7000 : 2500);
 }
 function waLink(o, kind) {
-  const ph = waNum(o.phone), first = o.name === 'Sin nombre' ? '' : (o.name || '').split(' ')[0], cfg = C(), hi = first ? ' ' + first : '';
+  const ph = waNum(o.phone), first = o.name === 'Sin nombre' ? '' : (o.por || o.name || '').split(' ')[0], cfg = C(), hi = first ? ' ' + first : '';
   const lines = o.items.map(i => `• ${i.qty} × ${i.name}${selTxt(i) ? ' (' + selTxt(i) + ')' : ''}`);
   let msg;
+  if (o.por && kind !== 'reject' && o.status !== 'entregado') lines.unshift(`Para ${o.name}:`);
   if (kind === 'reject') msg = `Hola${hi}, una disculpa: hoy no vamos a poder atender tu pedido${o.folio ? ' #' + o.folio : ''}.`;
   else if (o.status === 'listo') msg = `¡Hola${hi}! Tu pedido${o.folio ? ' #' + o.folio : ''} ya está listo${o.mode === 'domicilio' ? ' y va en camino' : ', ya puedes pasar por él'}.${owed(o) ? '' : ' Ya está pagado, gracias.'}`;
   else if (o.status === 'entregado' && owed(o)) msg = `Hola${hi}, te comparto el saldo pendiente de tu pedido${o.folio ? ' #' + o.folio : ''} del ${longDate(o.date)}: ${money(owed(o))}. ¡Muchas gracias!`;
@@ -424,7 +425,7 @@ function itemsH(o) {
 function card(o) {
   const ow = owed(o), id = esc(o.id), pa = pendAcc(o), canc = o.status === 'cancelado';
   const head = `${pa ? '<span class="flag">Llegó por el formulario · por aceptar</span>' : ''}<h3><span>${esc(o.name)}</span><span class="t num">${o.created ? hhmm(o.created) : ''}${o.time ? ' · entrega ' + esc(o.time) : ''}</span><span class="fo">${o.folio ? '#' + o.folio : 'guardando…'}</span></h3>
-  <div class="meta">${o.mode === 'domicilio' ? 'Entregar' + (o.addr ? ' en ' + esc(o.addr) : ' a domicilio') : 'Pasa a recoger'}${o.phone ? ' · ' + esc(o.phone) : ''}${!pa && o.origin === 'formulario' ? ' · formulario' : ''}</div>
+  <div class="meta">${o.por ? `<b>Pidió: ${esc(o.por)}</b> · ` : ''}${o.mode === 'domicilio' ? 'Entregar' + (o.addr ? ' en ' + esc(o.addr) : ' a domicilio') : 'Pasa a recoger'}${o.phone ? ' · ' + esc(o.phone) : ''}${!pa && o.origin === 'formulario' ? ' · formulario' : ''}</div>
   <ul class="its">${itemsH(o)}</ul>${o.notes ? `<p class="note">${esc(o.notes)}</p>` : ''}`;
   if (canc) return `<article class="card canc">${head}<div class="acts"><span class="tag">Cancelado</span><button class="btn sm" data-act="react" data-id="${id}">Reactivar</button><button class="btn sm ghost" data-act="del" data-id="${id}">Borrar</button></div></article>`;
   return `<article class="card ${pa ? 'pend' : o.status === 'entregado' ? 'done' : ''}">${head}
@@ -438,7 +439,7 @@ function renderPedidos() {
   renderPList();
 }
 function renderPList() {
-  const q = pq.trim().toLowerCase(), list = L.orders.filter(o => o.date === day && vis(o) && (!q || [o.name, o.phone, o.addr].join(' ').toLowerCase().includes(q))).sort(newest);
+  const q = pq.trim().toLowerCase(), list = L.orders.filter(o => o.date === day && vis(o) && (!q || [o.name, o.por, o.phone, o.addr].join(' ').toLowerCase().includes(q))).sort(newest);
   const fn = (FIL.find(f => f[0] === filt) || FIL[0])[2], fl = list.filter(fn), lv = list.filter(live), dt = lv.reduce((a, o) => a + total(o), 0);
   $('plist').innerHTML = `<div class="chips">${FIL.map(([k, l, f]) => { const n = list.filter(f).length; return (k === 'aceptar' && !n && filt !== k) ? '' : `<button class="chip ${filt === k ? 'on' : ''} ${k === 'aceptar' && n ? 'hot' : ''}" data-act="filt" data-v="${k}">${l} <span class="num">${n}</span></button>`; }).join('')}</div>` +
     (fl.length ? fl.map(card).join('') + `<p class="foot">${q ? 'Coinciden' : 'Total del día'}: <b class="num">${money(dt)}</b> en ${lv.length} pedido${lv.length === 1 ? '' : 's'}</p>`
