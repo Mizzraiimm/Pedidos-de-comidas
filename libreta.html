@@ -384,14 +384,13 @@ function toast(msg, act) {
 }
 function waLink(o, kind) {
   const ph = waNum(o.phone), first = o.name === 'Sin nombre' ? '' : (o.name || '').split(' ')[0], cfg = C(), hi = first ? ' ' + first : '';
-  const lines = o.items.map(i => `• ${i.qty} × ${i.name}${selTxt(i) ? ' (' + selTxt(i) + ')' : ''} — ${money(i.qty * i.price)}`);
-  if (o.mode === 'domicilio' && numv(o.ship)) lines.push(`• Envío — ${money(o.ship)}`);
+  const lines = o.items.map(i => `• ${i.qty} × ${i.name}${selTxt(i) ? ' (' + selTxt(i) + ')' : ''}`);
   let msg;
   if (kind === 'reject') msg = `Hola${hi}, una disculpa: hoy no vamos a poder atender tu pedido${o.folio ? ' #' + o.folio : ''}.`;
-  else if (o.status === 'listo') msg = `¡Hola${hi}! Tu pedido${o.folio ? ' #' + o.folio : ''} ya está listo${o.mode === 'domicilio' ? ' y va en camino' : ', ya puedes pasar por él'}. Total: ${money(total(o))}${owed(o) ? '' : ' (ya pagado, gracias)'}.`;
+  else if (o.status === 'listo') msg = `¡Hola${hi}! Tu pedido${o.folio ? ' #' + o.folio : ''} ya está listo${o.mode === 'domicilio' ? ' y va en camino' : ', ya puedes pasar por él'}.${owed(o) ? '' : ' Ya está pagado, gracias.'}`;
   else if (o.status === 'entregado' && owed(o)) msg = `Hola${hi}, te comparto el saldo pendiente de tu pedido${o.folio ? ' #' + o.folio : ''} del ${longDate(o.date)}: ${money(owed(o))}. ¡Muchas gracias!`;
   else if (o.status === 'entregado') msg = `¡Gracias por tu pedido${first ? ', ' + first : ''}! Que lo disfrutes.`;
-  else msg = `¡Hola${hi}! Te confirmo tu pedido${o.folio ? ' #' + o.folio : ''}:\n${lines.join('\n')}\nTotal: ${money(total(o))}${numv(o.adv) && !o.paid ? '\nAnticipo: ' + money(o.adv) + ' · Resta: ' + money(owed(o)) : ''}${o.mode === 'domicilio' && o.addr ? '\nEntrega en: ' + o.addr : ''}${o.method === 'transferencia' && !o.paid && cfg.datosPago ? '\n\nPara transferir:\n' + cfg.datosPago : ''}`;
+  else msg = `¡Hola${hi}! Te confirmo tu pedido${o.folio ? ' #' + o.folio : ''}:\n${lines.join('\n')}${o.mode === 'domicilio' && o.addr ? '\nEntrega en: ' + o.addr : ''}`;
   if (cfg.nombre) msg += `\n— ${cfg.nombre}`;
   return 'https://wa.me/' + ph + '?text=' + encodeURIComponent(msg);
 }

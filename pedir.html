@@ -168,18 +168,19 @@ function demoDB() {
 }
 function demoSave(d) { memDB = d; try { localStorage.setItem(DEMO_KEY, JSON.stringify(d)); } catch (e) {} }
 async function getMenu() {
-  if (DEMO) return { ok: true, config: demoDB().config, hoy: ymd(new Date()) };
+  if (DEMO) { const c = JSON.parse(JSON.stringify(demoDB().config)); delete c.precios; delete c.envio; delete c.especial.precio; ['sopas', 'platos', 'bebidas', 'otros'].forEach(k => c[k].forEach(o => delete o.precio)); return { ok: true, config: c, hoy: ymd(new Date()) }; }
   const r = await fetch(API_URL + '?a=menu&t=' + Date.now()); return r.json();
 }
 async function postOrder(b) {
   if (!DEMO) { const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify(b) }); return r.json(); }
   await new Promise(r => setTimeout(r, 300));
+  if (!String(b.nombre || '').trim()) return { ok: false, error: 'Escribe tu nombre para saber de quién es el pedido.' };
   const d = demoDB(), items = armarPedido(d.config, b.q).map(i => Object.assign(i, { k: uid() }));
   if (!items.length) return { ok: false, error: 'Elige al menos una cosa.' };
   const ship = b.entrega === 'domicilio' ? +d.config.envio || 0 : 0;
   const o = { id: uid(), folio: ++d.folio, date: ymd(new Date()), time: '', name: b.nombre || 'Sin nombre', phone: b.telefono, addr: b.direccion, mode: b.entrega, items, ship, notes: b.notas, status: 'nuevo', paid: false, method: b.metodo, adv: 0, origin: 'formulario', accepted: false, deleted: false, created: Date.now(), updated: Date.now() };
   d.orders.push(o); demoSave(d);
-  return { ok: true, folio: o.folio, items, ship, total: items.reduce((a, i) => a + i.price * i.qty, 0) + ship };
+  return { ok: true, folio: o.folio, items: items.map(i => ({ name: i.name, sel: i.sel, qty: i.qty })) };
 }
 
 /* ---- estado ---- */
@@ -209,7 +210,7 @@ async function load() {
 
 function rowH(kind, o, price, dblExtra, aparte) {
   const v = Q[kind][o.id] || { qty: 0, doble: false }, id = esc(o.id);
-  return `<div class="it ${v.qty ? 'on' : ''}"><div class="n">${esc(o.nombre)}${price != null ? `<small class="num">${money(price)}${aparte ? ' · no incluye sopa ni frijoles' : ''}</small>` : ''}${v.qty && dblExtra != null ? `<button type="button" class="dbl ${v.doble ? 'on' : ''}" data-act="dbl" data-k="${kind}" data-id="${id}" aria-pressed="${!!v.doble}">${v.doble ? '✓ ' : ''}Porción doble${+dblExtra ? ' +' + money(dblExtra) : ''}</button>` : ''}</div><div class="ctl">
+  return `<div class="it ${v.qty ? 'on' : ''}"><div class="n">${esc(o.nombre)}${aparte ? '<small>No incluye sopa ni frijoles</small>' : ''}${v.qty && dblExtra ? `<button type="button" class="dbl ${v.doble ? 'on' : ''}" data-act="dbl" data-k="${kind}" data-id="${id}" aria-pressed="${!!v.doble}">${v.doble ? '✓ ' : ''}Porción doble</button>` : ''}</div><div class="ctl">
   ${v.qty ? `<div class="stp"><button type="button" data-act="q" data-d="-1" data-k="${kind}" data-id="${id}" aria-label="Quitar uno">−</button><span class="num">${v.qty}</span><button type="button" data-act="q" data-d="1" data-k="${kind}" data-id="${id}" aria-label="Agregar uno">+</button></div>` : `<button type="button" class="add" data-act="q" data-d="1" data-k="${kind}" data-id="${id}">Agregar</button>`}
   </div></div>`;
 }
@@ -223,19 +224,19 @@ function render() {
   const sopas = on(C.sopas), platos = on(C.platos), beb = on(C.bebidas), otr = on(C.otros);
   let h = DEMO ? '<p class="demo">Modo de prueba: los pedidos se guardan solo en este navegador.</p>' : '';
   if (esp) {
-    h += `<div class="esp"><span class="cap">Especial de hoy</span><h3>${esc(C.especial.nombre)}</h3><div class="row"><span class="pr num">${money(C.especial.precio)}</span>${Q.especial ? `<div class="stp"><button type="button" data-act="qe" data-d="-1" aria-label="Quitar uno">−</button><span class="num">${Q.especial}</span><button type="button" data-act="qe" data-d="1" aria-label="Agregar uno">+</button></div>` : `<button type="button" class="add" data-act="qe" data-d="1">Agregar</button>`}</div></div>`;
+    h += `<div class="esp"><span class="cap">Especial de hoy</span><h3>${esc(C.especial.nombre)}</h3><div class="row"><span class="pr"></span>${Q.especial ? `<div class="stp"><button type="button" data-act="qe" data-d="-1" aria-label="Quitar uno">−</button><span class="num">${Q.especial}</span><button type="button" data-act="qe" data-d="1" aria-label="Agregar uno">+</button></div>` : `<button type="button" class="add" data-act="qe" data-d="1">Agregar</button>`}</div></div>`;
   } else {
-    if (sopas.length) h += `<section class="sec"><h2 class="cap">Sopa</h2><p class="sub">Sola ${money(P.sopa)} · con plato fuerte es comida completa ${money(P.comida)}</p>${sopas.map(o => rowH('sopas', o, null, P.sopaDoble)).join('')}</section>`;
-    if (platos.length) h += `<section class="sec"><h2 class="cap">Plato fuerte</h2><p class="sub">Solo ${money(P.plato)} · con sopa es comida completa ${money(P.comida)}</p>${platos.map(o => rowH('platos', o, o.aparte ? o.precio : null, o.aparte ? null : P.platoDoble, o.aparte)).join('')}</section>`;
+    if (sopas.length) h += `<section class="sec"><h2 class="cap">Sopa</h2><p class="sub">Pídela sola o con plato fuerte. Puedes pedir porción doble.</p>${sopas.map(o => rowH('sopas', o, null, true)).join('')}</section>`;
+    if (platos.length) h += `<section class="sec"><h2 class="cap">Plato fuerte</h2><p class="sub">Pídelo solo o con sopa. Puedes pedir porción doble.</p>${platos.map(o => rowH('platos', o, null, !o.aparte, o.aparte)).join('')}</section>`;
   }
-  if (beb.length) h += `<section class="sec"><h2 class="cap">${beb.length === 1 ? 'Agua' : 'Bebidas'}</h2>${beb.map(o => rowH('bebidas', o, o.precio, null)).join('')}</section>`;
-  if (otr.length) h += `<section class="sec"><h2 class="cap">Otros</h2>${otr.map(o => rowH('otros', o, o.precio, null)).join('')}</section>`;
+  if (beb.length) h += `<section class="sec"><h2 class="cap">${beb.length === 1 ? 'Agua' : 'Bebidas'}</h2>${beb.map(o => rowH('bebidas', o, null, false)).join('')}</section>`;
+  if (otr.length) h += `<section class="sec"><h2 class="cap">Otros</h2>${otr.map(o => rowH('otros', o, null, false)).join('')}</section>`;
   if (!esp && !sopas.length && !platos.length && !beb.length && !otr.length) h += '<p class="state">El menú de hoy aún no está listo.</p>';
   h += `<section class="sec"><h2 class="cap">Tu pedido</h2><div class="cart" id="cart"></div></section>
   <form class="sec" id="frm" novalidate><h2 class="cap" style="margin-bottom:12px">Tus datos</h2>
-    <label class="f">Nombre<input id="iNombre" autocomplete="name" placeholder="Para saber de quién es el pedido" value="${esc(F.nombre)}"></label>
+    <label class="f">Nombre <span style="color:var(--or)">*</span><input id="iNombre" autocomplete="name" required aria-required="true" placeholder="Para saber de quién es el pedido" value="${esc(F.nombre)}"></label>
     <label class="f">WhatsApp<input id="iTel" inputmode="tel" autocomplete="tel" placeholder="Opcional · para confirmarte" value="${esc(F.telefono)}"></label>
-    ${C.domicilio && C.recoger ? `<div class="seg" role="group"><button type="button" data-act="entrega" data-v="recoge" class="${F.entrega === 'recoge' ? 'on' : ''}">Paso a recoger</button><button type="button" data-act="entrega" data-v="domicilio" class="${F.entrega === 'domicilio' ? 'on' : ''}">Me lo llevan${+C.envio ? `<small>Envío ${money(C.envio)}</small>` : ''}</button></div>` : ''}
+    ${C.domicilio && C.recoger ? `<div class="seg" role="group"><button type="button" data-act="entrega" data-v="recoge" class="${F.entrega === 'recoge' ? 'on' : ''}">Paso a recoger</button><button type="button" data-act="entrega" data-v="domicilio" class="${F.entrega === 'domicilio' ? 'on' : ''}">Me lo llevan</button></div>` : ''}
     <label class="f" id="dirBox" ${F.entrega === 'domicilio' ? '' : 'hidden'}>¿Dónde te lo entregamos?<input id="iDir" autocomplete="off" placeholder="Lugar, piso o referencias" value="${esc(F.direccion)}"></label>
     <label class="f">Notas<textarea id="iNotas" rows="2" placeholder="Sin cebolla, salsa aparte…">${esc(F.notas)}</textarea></label>
     <h2 class="cap" style="margin:22px 0 10px">¿Cómo pagas?</h2>
@@ -252,11 +253,10 @@ function render() {
 }
 function renderCart() {
   const el = $('cart'); if (!el) return;
-  const it = items(), n = it.reduce((a, i) => a + i.qty, 0), s = sub();
-  el.innerHTML = it.length ? it.map(i => `<div class="sum"><span>${i.qty} × ${esc(i.name)}${i.sel.length ? `<small>${esc(selTxt(i))}</small>` : ''}</span><span class="num">${money(i.price * i.qty)}</span></div>`).join('') +
-    (ship() ? `<div class="sum"><span>Envío</span><span class="num">${money(ship())}</span></div>` : '') + `<div class="sum t"><span>Total</span><span class="num">${money(s + ship())}</span></div>`
+  const it = items(), n = it.reduce((a, i) => a + i.qty, 0);
+  el.innerHTML = it.length ? it.map(i => `<div class="sum"><span>${i.qty} × ${esc(i.name)}${i.sel.length ? `<small>${esc(selTxt(i))}</small>` : ''}</span></div>`).join('')
     : '<p class="hint" style="padding:6px 0">Aún no eliges nada. Toca “Agregar” en lo que quieras.</p>';
-  $('barT').textContent = money(s + ship());
+  $('barT').textContent = n ? 'Tu pedido' : 'Elige tu comida';
   $('barN').textContent = n ? it.map(i => i.qty + ' ' + i.name.toLowerCase()).join(', ') : 'Aún no eliges nada';
 }
 function setSeg(b) { b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }
@@ -281,6 +281,7 @@ $('send').addEventListener('click', async () => {
   if (sending || !C) return;
   const err = $('err'), berr = $('berr'), show = (m, el) => { err.textContent = m; err.hidden = false; berr.textContent = m; berr.hidden = false; if (el && $(el)) $(el).scrollIntoView({ block: 'center', behavior: 'smooth' }); };
   if (!items().length) return show('Toca “Agregar” en lo que quieras pedir.', 'app');
+  if (!F.nombre.trim()) { show('Escribe tu nombre para saber de quién es el pedido.', 'iNombre'); try { $('iNombre').focus({ preventScroll: true }); } catch (e) {} return; }
   const tel = F.telefono.replace(/\D/g, '').slice(-10);
   err.hidden = true; berr.hidden = true; sending = true; const btn = $('send'); btn.disabled = true; btn.textContent = 'Enviando…';
   try {
@@ -295,10 +296,10 @@ $('send').addEventListener('click', async () => {
 function done(r, tel) {
   const it = r.items || [], first = F.nombre.trim().split(' ')[0];
   const lines = it.map(i => `• ${i.qty} × ${i.name}${i.sel && i.sel.length ? ' (' + selTxt(i) + ')' : ''}`);
-  const msg = `Hola${F.nombre.trim() ? ', soy ' + F.nombre.trim() : ''}. Acabo de hacer el pedido #${r.folio}:\n${lines.join('\n')}\nTotal: ${money(r.total)}\n${F.entrega === 'domicilio' ? 'Entrega' + (F.direccion.trim() ? ' en: ' + F.direccion.trim() : ' a domicilio') : 'Paso a recoger'} · Pago: ${F.metodo}`;
+  const msg = `Hola${F.nombre.trim() ? ', soy ' + F.nombre.trim() : ''}. Acabo de hacer el pedido #${r.folio}:\n${lines.join('\n')}\n${F.entrega === 'domicilio' ? 'Entrega' + (F.direccion.trim() ? ' en: ' + F.direccion.trim() : ' a domicilio') : 'Paso a recoger'} · Pago: ${F.metodo}`;
   $('bar').hidden = true;
   $('app').innerHTML = `<div class="done state"><h2>¡Gracias${first ? ', ' + esc(first) : ''}!</h2><p>Recibimos tu pedido <b class="num">#${esc(r.folio)}</b>.${tel.length >= 10 ? ' Te confirmamos por WhatsApp.' : ''}</p>
-  <div class="tk">${it.map(i => `<div class="sum"><span>${i.qty} × ${esc(i.name)}${i.sel && i.sel.length ? `<small>${esc(selTxt(i))}</small>` : ''}</span><span class="num">${money(i.price * i.qty)}</span></div>`).join('')}${+r.ship ? `<div class="sum"><span>Envío</span><span class="num">${money(r.ship)}</span></div>` : ''}<div class="sum t"><span>Total</span><span class="num">${money(r.total)}</span></div></div>
+  <div class="tk">${it.map(i => `<div class="sum"><span>${i.qty} × ${esc(i.name)}${i.sel && i.sel.length ? `<small>${esc(selTxt(i))}</small>` : ''}</span></div>`).join('')}</div>
   ${F.metodo === 'transferencia' && C.datosPago ? `<p class="cap" style="text-align:left">Datos para transferir</p><p class="pago" id="pago"></p>` : ''}
   <div class="acts">${C.whatsapp ? `<a class="btn wa" href="https://wa.me/${waNum(C.whatsapp)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Avisar por WhatsApp</a>` : ''}<button class="btn line" data-act="again">Hacer otro pedido</button></div></div>`;
   if ($('pago')) $('pago').textContent = C.datosPago;
