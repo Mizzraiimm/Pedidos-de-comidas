@@ -557,18 +557,17 @@ function renderVentas() {
 
 /* ---------- menú y más ---------- */
 function formUrl() { try { return location.href.split('#')[0].split('?')[0].replace(/[^/]*$/, ''); } catch (e) { return ''; } }
-function menuText() {
-  const cfg = C(), P = cfg.precios || {}, on = l => (l || []).filter(o => o.activo), url = formUrl();
+function menuText() {   // mensaje para los clientes: sin precios
+  const cfg = C(), on = l => (l || []).filter(o => o.activo), url = formUrl();
   let t = `*Menú de hoy* · ${longDate(today())}\n\n`;
-  if (cfg.especial && cfg.especial.activo) t += `*Especial:* ${cfg.especial.nombre} — ${money(cfg.especial.precio)}\n`;
+  if (cfg.especial && cfg.especial.activo) t += `*Especial:* ${cfg.especial.nombre}\n\n`;
   else {
     if (on(cfg.sopas).length) t += `*Sopa*\n${on(cfg.sopas).map(o => '• ' + o.nombre).join('\n')}\n\n`;
     if (on(cfg.platos).length) t += `*Plato fuerte*\n${on(cfg.platos).map(o => '• ' + o.nombre).join('\n')}\n\n`;
-    t += `Comida completa ${money(P.comida)} · sopa sola ${money(P.sopa)} · plato solo ${money(P.plato)}\n`;
   }
-  if (on(cfg.bebidas).length) t += `\n${on(cfg.bebidas).map(o => o.nombre + ' ' + money(o.precio)).join(' · ')}\n`;
-  if (on(cfg.otros).length) t += `${on(cfg.otros).map(o => o.nombre + ' ' + money(o.precio)).join(' · ')}\n`;
-  return t + `\nHaz tu pedido aquí 👉 ${url}`;
+  if (on(cfg.bebidas).length) t += `*Bebidas*\n${on(cfg.bebidas).map(o => '• ' + o.nombre).join('\n')}\n\n`;
+  if (on(cfg.otros).length) t += `*Otros*\n${on(cfg.otros).map(o => '• ' + o.nombre).join('\n')}\n\n`;
+  return t + `Haz tu pedido aquí 👉 ${url}`;
 }
 function listH(k, title, priced, hint) {
   const l = C()[k] || [], onN = l.filter(o => o.activo).length, rows = [...l].sort((a, b) => (b.activo - a.activo));
