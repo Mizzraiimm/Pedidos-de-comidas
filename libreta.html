@@ -559,7 +559,7 @@ function renderVentas() {
 function formUrl() { try { return location.href.split('#')[0].split('?')[0].replace(/[^/]*$/, ''); } catch (e) { return ''; } }
 function menuText() {   // mensaje para los clientes: sin precios
   const cfg = C(), on = l => (l || []).filter(o => o.activo), url = formUrl();
-  let t = `*Menú de hoy* · ${longDate(today())}\n\n`;
+  let t = `*Menú de hoy* · ${longDate(today())}\n\n*⏰ SE ACEPTAN PEDIDOS HASTA LAS 10:00 AM ⏰*\n\n`;
   if (cfg.especial && cfg.especial.activo) t += `*Especial:* ${cfg.especial.nombre}\n\n`;
   else {
     if (on(cfg.sopas).length) t += `*Sopa*\n${on(cfg.sopas).map(o => '• ' + o.nombre).join('\n')}\n\n`;
@@ -567,7 +567,7 @@ function menuText() {   // mensaje para los clientes: sin precios
   }
   if (on(cfg.bebidas).length) t += `*Bebidas*\n${on(cfg.bebidas).map(o => '• ' + o.nombre).join('\n')}\n\n`;
   if (on(cfg.otros).length) t += `*Otros*\n${on(cfg.otros).map(o => '• ' + o.nombre).join('\n')}\n\n`;
-  return t + `Haz tu pedido aquí 👉 ${url}`;
+  return t + `Haz tu pedido aquí 👉 ${url}\n\n*Pedidos hasta las 10:00 AM*`;
 }
 function listH(k, title, priced, hint) {
   const l = C()[k] || [], onN = l.filter(o => o.activo).length, rows = [...l].sort((a, b) => (b.activo - a.activo));
