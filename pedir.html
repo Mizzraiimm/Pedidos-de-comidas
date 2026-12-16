@@ -171,7 +171,7 @@ let memDB = null;
 function demoDB() {
   let d = memDB;
   try { const t = localStorage.getItem(DEMO_KEY); if (t) d = JSON.parse(t); } catch (e) {}
-  if (!d) { d = { config: Object.assign({ nombre: 'Mi Dulce Cocina', whatsapp: '', abierto: true, envio: 0, domicilio: true, recoger: true, datosPago: '', aviso: '' }, menuCompleto_()), orders: [], folio: 1000, seeded: false }; demoSave(d); }
+  if (!d) { d = { config: Object.assign({ nombre: 'Mi Dulce Cocina', whatsapp: '', abierto: true, envio: 0, domicilio: true, recoger: true, datosPago: '', aviso: '', cierre: '10:30' }, menuCompleto_()), orders: [], folio: 1000, seeded: false }; demoSave(d); }
   return d;
 }
 function demoSave(d) { memDB = d; try { localStorage.setItem(DEMO_KEY, JSON.stringify(d)); } catch (e) {} }
@@ -183,6 +183,7 @@ async function postOrder(b) {
   if (!DEMO) { const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify(b) }); return r.json(); }
   await new Promise(r => setTimeout(r, 300));
   if (!String(b.nombre || '').trim()) return { ok: false, error: 'Escribe tu nombre para saber de quién es el pedido.' };
+  if (!demoDB().config.abierto || (demoDB().config.cierre && hhmmMX() >= demoDB().config.cierre)) return { ok: false, cerrado: true, error: 'Ya cerramos los pedidos de hoy.' };
   const d = demoDB(), ship = b.entrega === 'domicilio' ? +d.config.envio || 0 : 0, nom = String(b.nombre).trim(), grupo = (b.pedidos || []).length > 1 ? uid() : '', out = [];
   (b.pedidos || []).forEach(p => {
     const items = armarPedido(d.config, p.q).map(i => Object.assign(i, { k: uid() })); if (!items.length) return;
@@ -197,7 +198,9 @@ async function postOrder(b) {
 
 /* ---- estado ---- */
 const emptyQ = () => ({ sopas: {}, platos: {}, bebidas: {}, otros: {}, especial: 0 });
-let C = null, HOY = '', Q = emptyQ(), GR = [], me = {}, F = {}, sending = false;
+// hora de la Ciudad de México, sin depender del reloj ni de la zona del celular
+const hhmmMX = () => new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()).replace(/\D/g, '').replace(/^(\d\d)(\d\d)$/, '$1:$2');
+let C = null, HOY = '', CERRADO = false, Q = emptyQ(), GR = [], me = {}, F = {}, sending = false;
 try { me = JSON.parse(localStorage.getItem(ME_KEY) || '{}') || {}; } catch (e) { me = {}; }
 const qArr = m => Object.entries(m).filter(([, v]) => v.qty > 0).map(([id, v]) => ({ id, qty: v.qty, doble: !!v.doble }));
 const query = (x = Q) => ({ sopas: qArr(x.sopas), platos: qArr(x.platos), bebidas: qArr(x.bebidas), otros: qArr(x.otros), especial: x.especial });
@@ -211,7 +214,7 @@ async function load() {
   try {
     const r = await getMenu();
     if (!r || !r.ok || !r.config || !r.config.sopas) throw new Error((r && r.error) || 'error');
-    C = r.config; HOY = r.hoy;
+    C = r.config; HOY = r.hoy; CERRADO = !!r.cerrado || (!!C.cierre && (r.hora || hhmmMX()) >= C.cierre);
     F = { nombre: me.nombre || '', telefono: me.telefono || '', direccion: me.direccion || '', entrega: me.entrega && (me.entrega === 'domicilio' ? C.domicilio : C.recoger) ? me.entrega : (C.recoger ? 'recoge' : 'domicilio'), para: '', metodo: 'efectivo' };
     $('biz').textContent = C.nombre || '';
     $('cut').textContent = 'Haz tus pedidos · hoy ' + longDate(HOY);
@@ -229,7 +232,7 @@ function rowH(kind, o, price, dblExtra, aparte) {
   </div></div>`;
 }
 function render() {
-  if (!C.abierto) {
+  if (!C.abierto || CERRADO) {
     $('bar').hidden = true;
     $('app').innerHTML = `<div class="state cerrado"><h2>¡Gracias!</h2><p>Ya cerramos los pedidos de hoy.</p><p>Te esperamos con el próximo menú: tus pedidos se hacen siempre aquí mismo.</p><span class="hora">Pedidos hasta las 10:00 AM</span></div>`;
     return;
@@ -318,6 +321,7 @@ $('send').addEventListener('click', async () => {
   err.hidden = true; berr.hidden = true; sending = true; const btn = $('send'); btn.disabled = true; btn.textContent = 'Enviando…';
   try {
     const r = await postOrder({ a: 'pedido', pedidos: lista.map(g => ({ para: g.para, q: query(g.Q) })), nombre: F.nombre.trim(), telefono: tel, entrega: F.entrega, direccion: F.direccion.trim(), metodo: F.metodo, web: ($('iWeb') || {}).value || '' });
+    if (r && r.cerrado) { CERRADO = true; render(); window.scrollTo(0, 0); return; }
     if (!r || !r.ok) { show((r && r.error) || 'No se pudo enviar. Intenta de nuevo.'); return; }
     try { localStorage.setItem(ME_KEY, JSON.stringify({ nombre: F.nombre.trim(), telefono: tel, direccion: F.direccion.trim(), entrega: F.entrega })); } catch (e) {}
     done(r, tel);
