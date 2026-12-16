@@ -1,0 +1,33 @@
+{
+  "id": "libreta",
+  "name": "Administrando la cocina · Mi Dulce Cocina",
+  "short_name": "Mi cocina",
+  "description": "Pedidos, menú del día y cobros de Mi Dulce Cocina.",
+  "lang": "es-MX",
+  "start_url": "libreta.html",
+  "scope": "libreta",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fffaf3",
+  "theme_color": "#3b2416",
+  "icons": [
+    {
+      "src": "iconos/cocina-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "iconos/cocina-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "iconos/cocina-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

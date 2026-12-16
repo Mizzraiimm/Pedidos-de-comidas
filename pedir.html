@@ -3,11 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Haz tu pedido</title>
+<title>Haz tus pedidos · Mi Dulce Cocina</title>
 <meta name="claude:search" content="Formulario para pedir la comida del día. El cliente elige sopa, plato fuerte, agua u otros, con porción doble si quiere, deja su nombre y lugar de entrega y envía el pedido, que llega a la libreta del negocio. Página en tonos cálidos naranja y café, estilo menú impreso con título manuscrito.">
 <meta name="theme-color" content="#fffaf3">
-<meta property="og:title" content="Haz tu pedido">
-<meta property="og:description" content="Elige tu sopa, tu plato fuerte y tu agua del día.">
+<meta property="og:title" content="Haz tus pedidos · Mi Dulce Cocina">
+<meta name="apple-mobile-web-app-title" content="Haz tus pedidos">
+<link rel="manifest" href="pedidos.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="iconos/pedidos-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="iconos/pedidos-192.png">
+<link rel="apple-touch-icon" href="iconos/pedidos-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta property="og:description" content="Elige tu sopa, tu plato fuerte y tu agua del día. Pedidos hasta las 10:00 AM.">
 <meta property="og:image" content="https://mizzraiimm.github.io/Pedidos-de-comidas/portada.png">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta property="og:url" content="https://mizzraiimm.github.io/Pedidos-de-comidas/">
@@ -163,7 +170,7 @@ let memDB = null;
 function demoDB() {
   let d = memDB;
   try { const t = localStorage.getItem(DEMO_KEY); if (t) d = JSON.parse(t); } catch (e) {}
-  if (!d) { d = { config: Object.assign({ nombre: 'Mi cocina', whatsapp: '', abierto: true, envio: 0, domicilio: true, recoger: true, datosPago: '', aviso: '' }, menuCompleto_()), orders: [], folio: 1000, seeded: false }; demoSave(d); }
+  if (!d) { d = { config: Object.assign({ nombre: 'Mi Dulce Cocina', whatsapp: '', abierto: true, envio: 0, domicilio: true, recoger: true, datosPago: '', aviso: '' }, menuCompleto_()), orders: [], folio: 1000, seeded: false }; demoSave(d); }
   return d;
 }
 function demoSave(d) { memDB = d; try { localStorage.setItem(DEMO_KEY, JSON.stringify(d)); } catch (e) {} }
@@ -206,8 +213,8 @@ async function load() {
     C = r.config; HOY = r.hoy;
     F = { nombre: me.nombre || '', telefono: me.telefono || '', direccion: me.direccion || '', entrega: me.entrega && (me.entrega === 'domicilio' ? C.domicilio : C.recoger) ? me.entrega : (C.recoger ? 'recoge' : 'domicilio'), para: '', metodo: 'efectivo' };
     $('biz').textContent = C.nombre || '';
-    $('cut').textContent = 'Hoy · ' + longDate(HOY);
-    document.title = 'Pedidos · ' + (C.nombre || 'Haz tu pedido');
+    $('cut').textContent = 'Haz tus pedidos · hoy ' + longDate(HOY);
+    document.title = 'Haz tus pedidos · ' + (C.nombre || 'Mi Dulce Cocina');
     render();
   } catch (e) {
     $('app').innerHTML = '<div class="state"><p>No pudimos cargar el menú. Revisa tu señal e intenta de nuevo.</p><button class="btn" data-act="retry">Intentar de nuevo</button></div>';

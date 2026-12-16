@@ -1,0 +1,33 @@
+{
+  "id": "pedir",
+  "name": "Haz tus pedidos · Mi Dulce Cocina",
+  "short_name": "Haz tus pedidos",
+  "description": "Pide tu comida del día en Mi Dulce Cocina.",
+  "lang": "es-MX",
+  "start_url": "pedir.html",
+  "scope": "pedir",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fffaf3",
+  "theme_color": "#d4561a",
+  "icons": [
+    {
+      "src": "iconos/pedidos-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "iconos/pedidos-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "iconos/pedidos-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

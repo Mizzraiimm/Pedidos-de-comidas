@@ -3,7 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Pedidos de la cocina</title>
+<title>Administrando la cocina · Mi Dulce Cocina</title>
+<meta name="apple-mobile-web-app-title" content="Mi cocina">
+<link rel="manifest" href="cocina.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="iconos/cocina-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="iconos/cocina-192.png">
+<link rel="apple-touch-icon" href="iconos/cocina-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="claude:search" content="Libreta de pedidos para un negocio de comida del día. Recibe los pedidos del formulario de los clientes, permite aceptarlos, cambiar su estado y confirmarlos por WhatsApp, capturar pedidos a mano, ver cuántas sopas y platos fuertes preparar, lo vendido y quién debe. Se sincroniza con una hoja de cálculo y permite prender o apagar el menú del día, un especial y otros productos. Tonos cálidos café y naranja.">
 <meta name="theme-color" content="#5a3420">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -45,7 +52,7 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 <header class="top">
   <svg class="tile" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><circle cx="50" cy="56" r="30"/><circle cx="50" cy="56" r="20"/><path d="M14 20v26M10 20v12M18 20v12M14 46v40M86 20c-6 0-8 10-8 18s2 10 8 10v38"/></g></svg>
   <div class="wrap">
-    <h1 id="bizName">Mi cocina</h1>
+    <h1 id="bizName">Administrando la cocina</h1>
     <div class="date" id="today"></div>
     <div class="kpis" id="kpis"></div>
   </div>
@@ -254,7 +261,7 @@ function armarPedido(cfg, q) {
 // ---- fin del código compartido ----
 
 
-const baseCfg = () => Object.assign({ nombre: 'Mi cocina', whatsapp: '', abierto: true, envio: 0, domicilio: true, recoger: true, datosPago: '', aviso: '' }, menuCompleto_());
+const baseCfg = () => Object.assign({ nombre: 'Mi Dulce Cocina', whatsapp: '', abierto: true, envio: 0, domicilio: true, recoger: true, datosPago: '', aviso: '' }, menuCompleto_());
 
 /* ---------- modo de prueba (sin hoja de Google) ---------- */
 let memDB = null;
@@ -409,9 +416,9 @@ function waLink(o, kind) {
 /* ---------- encabezado ---------- */
 function renderTop() {
   const cfg = C(), t = today();
-  $('bizName').textContent = cfg.nombre || 'Mi cocina';
+  $('bizName').textContent = 'Administrando la cocina';
   const st = DEMO ? 'modo de prueba' : !online ? 'sin conexión' + (L.outbox.length ? ` · ${L.outbox.length} por enviar` : '') : L.lastSync ? 'actualizado ' + hhmm(L.lastSync) : 'conectando…';
-  $('today').textContent = 'Hoy es ' + longDate(t) + ' · ' + st;
+  $('today').textContent = (cfg.nombre || 'Mi Dulce Cocina') + ' · ' + longDate(t) + ' · ' + st;
   const tod = L.orders.filter(o => o.date === t && live(o)), pend = tod.filter(o => o.status !== 'entregado').length, owe = L.orders.reduce((a, o) => a + owed(o), 0);
   $('kpis').innerHTML = `<div class="kpi"><b class="num">${tod.length}</b><span>pedidos hoy</span></div><div class="kpi"><b class="num">${pend}</b><span>por entregar</span></div><div class="kpi ${owe ? 'warn' : ''}"><b class="num">${money(owe)}</b><span>te deben</span></div>`;
   const pa = L.orders.filter(pendAcc);
@@ -569,7 +576,7 @@ function renderVentas() {
 function formUrl() { try { return location.href.split('#')[0].split('?')[0].replace(/[^/]*$/, ''); } catch (e) { return ''; } }
 function menuText() {   // mensaje para los clientes: sin precios
   const cfg = C(), on = l => (l || []).filter(o => o.activo), url = formUrl();
-  let t = `*Menú de hoy* · ${longDate(today())}\n\n*⏰ SE ACEPTAN PEDIDOS HASTA LAS 10:00 AM ⏰*\n\n`;
+  let t = `*${cfg.nombre || 'Mi Dulce Cocina'}*\n*Menú de hoy* · ${longDate(today())}\n\n*⏰ SE ACEPTAN PEDIDOS HASTA LAS 10:00 AM ⏰*\n\n`;
   if (cfg.especial && cfg.especial.activo) t += `*Especial:* ${cfg.especial.nombre}\n\n`;
   else {
     if (on(cfg.sopas).length) t += `*Sopa*\n${on(cfg.sopas).map(o => '• ' + o.nombre).join('\n')}\n\n`;
@@ -577,7 +584,7 @@ function menuText() {   // mensaje para los clientes: sin precios
   }
   if (on(cfg.bebidas).length) t += `*Bebidas*\n${on(cfg.bebidas).map(o => '• ' + o.nombre).join('\n')}\n\n`;
   if (on(cfg.otros).length) t += `*Otros*\n${on(cfg.otros).map(o => '• ' + o.nombre).join('\n')}\n\n`;
-  return t + `Haz tu pedido aquí 👉 ${url}\n\n*Pedidos hasta las 10:00 AM*`;
+  return t + `Haz tus pedidos aquí 👉 ${url}\n\n*Pedidos hasta las 10:00 AM*`;
 }
 function listH(k, title, priced, hint) {
   const l = C()[k] || [], onN = l.filter(o => o.activo).length, rows = [...l].sort((a, b) => (b.activo - a.activo));
@@ -751,7 +758,7 @@ document.addEventListener('change', e => {
   else switch (f) {
     case 'espN': cfg.especial.nombre = txt || cfg.especial.nombre; break;
     case 'espP': cfg.especial.precio = numv(t.value); break;
-    case 'nombre': cfg.nombre = txt || 'Mi cocina'; break;
+    case 'nombre': cfg.nombre = txt || 'Mi Dulce Cocina'; break;
     case 'whatsapp': cfg.whatsapp = txt.replace(/\D/g, ''); break;
     case 'recoger': case 'domicilio': cfg[f] = t.checked; if (!cfg.recoger && !cfg.domicilio) { cfg.recoger = true; toast('Deja al menos una forma de entrega'); renderMas(); } break;
     case 'envio': cfg.envio = numv(t.value); break;
