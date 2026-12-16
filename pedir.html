@@ -9,9 +9,9 @@
 <meta property="og:title" content="Haz tus pedidos · Mi Dulce Cocina">
 <meta name="apple-mobile-web-app-title" content="Haz tus pedidos">
 <link rel="manifest" href="pedidos.webmanifest">
-<link rel="icon" type="image/png" sizes="32x32" href="iconos/pedidos-32.png">
-<link rel="icon" type="image/png" sizes="192x192" href="iconos/pedidos-192.png">
-<link rel="apple-touch-icon" href="iconos/pedidos-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icono-pedidos-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icono-pedidos-192.png">
+<link rel="apple-touch-icon" href="icono-pedidos-180.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta property="og:description" content="Elige tu sopa, tu plato fuerte y tu agua del día. Pedidos hasta las 10:00 AM.">
@@ -98,6 +98,7 @@ details.aviso{font-size:15px;color:var(--mute);margin-bottom:8px}details.aviso s
 .bar .wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.bar .tt{flex:1}.bar .tt small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bar .tt b{display:block;font-size:22px;line-height:1.1}.bar .tt small{color:var(--mute);font-size:14px}
 .berr{flex:1 1 100%;margin:0;color:var(--err);font-weight:700;font-size:15px}
 .state{text-align:center;padding:40px 0}
+.state.cerrado{padding:28px 8px}.state.cerrado h2{font:400 58px/1 Allura,cursive;margin:0 0 14px;color:var(--ink)}.state.cerrado p{margin:0 auto 12px;max-width:30ch}.state.cerrado .hora{display:inline-block;margin-top:6px;font-weight:700;color:var(--or);letter-spacing:.04em}
 .done h2{font:400 64px/1 Allura,cursive;margin:20px 0 8px}
 .done .tk{border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:6px 16px 12px;margin:18px 0;text-align:left}
 .done .acts{display:flex;flex-direction:column;gap:10px;margin-top:18px}
@@ -230,7 +231,7 @@ function rowH(kind, o, price, dblExtra, aparte) {
 function render() {
   if (!C.abierto) {
     $('bar').hidden = true;
-    $('app').innerHTML = `<div class="state"><p>Por ahora no estamos recibiendo pedidos por aquí.</p>${C.whatsapp ? `<a class="btn wa" href="https://wa.me/${waNum(C.whatsapp)}" target="_blank" rel="noopener">Escríbenos por WhatsApp</a>` : ''}</div>`;
+    $('app').innerHTML = `<div class="state cerrado"><h2>¡Gracias!</h2><p>Ya cerramos los pedidos de hoy.</p><p>Te esperamos con el próximo menú: tus pedidos se hacen siempre aquí mismo.</p><span class="hora">Pedidos hasta las 10:00 AM</span></div>`;
     return;
   }
   const P = C.precios || {}, on = l => (l || []).filter(o => o.activo), esp = C.especial && C.especial.activo;
